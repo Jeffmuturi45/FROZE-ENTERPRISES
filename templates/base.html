@@ -1,0 +1,228 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}HavenHub — Find Your Perfect Home{% endblock %}</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap CSS — LOCAL -->
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+
+  <!-- Font Awesome — LOCAL -->
+  <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+
+  <!-- jQuery UI CSS — LOCAL -->
+  <link rel="stylesheet" href="{% static 'vendor/jquery-ui.min.css' %}">
+
+  <!-- HavenHub CSS -->
+  <link rel="stylesheet" href="{% static 'css/havenhub.css' %}">
+
+  <!-- Alpine.js — LOCAL (must be BEFORE body content) -->
+  <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="hh-navbar navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand hh-brand" href="{% url 'home' %}">
+      <span class="hh-logo-icon"><i class="fa-solid fa-house-chimney"></i></span>
+      Haven<span class="hh-brand-accent">Hub</span>
+    </a>
+    <button class="navbar-toggler hh-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+        <li class="nav-item">
+          <a class="nav-link hh-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+            <i class="fa-solid fa-house-chimney me-1"></i> Home
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link hh-nav-link {% if request.resolver_match.url_name == 'house_list' %}active{% endif %}" href="{% url 'house_list' %}">
+            <i class="fa-solid fa-building me-1"></i> Browse Houses
+          </a>
+        </li>
+
+        {% if user.is_authenticated %}
+          {% if user.role == 'landlord' %}
+          <li class="nav-item">
+            <a class="nav-link hh-nav-link" href="{% url 'landlord_dashboard' %}">
+              <i class="fa-solid fa-gauge me-1"></i> Dashboard
+            </a>
+          </li>
+          {% elif user.role == 'tenant' %}
+          <li class="nav-item">
+            <a class="nav-link hh-nav-link" href="{% url 'tenant_dashboard' %}">
+              <i class="fa-solid fa-gauge me-1"></i> Dashboard
+            </a>
+          </li>
+          {% endif %}
+
+          <!-- User dropdown — pure CSS, no Alpine needed -->
+          <li class="nav-item hh-user-dropdown">
+            <button class="hh-user-btn nav-link hh-nav-link" onclick="toggleUserMenu(this)">
+              <i class="fa-solid fa-circle-user me-1"></i>
+              {{ user.get_full_name|default:user.username }}
+              <i class="fa-solid fa-chevron-down ms-1 hh-chevron"></i>
+            </button>
+            <ul class="hh-dropdown">
+              {% if user.role == 'landlord' %}
+              <li><a class="dropdown-item" href="{% url 'landlord_dashboard' %}"><i class="fa-solid fa-gauge me-2"></i>Dashboard</a></li>
+              {% elif user.role == 'tenant' %}
+              <li><a class="dropdown-item" href="{% url 'tenant_dashboard' %}"><i class="fa-solid fa-gauge me-2"></i>Dashboard</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item text-danger">
+                    <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </li>
+
+        {% else %}
+          <li class="nav-item">
+            <a class="nav-link hh-nav-link" href="{% url 'login' %}">
+              <i class="fa-solid fa-right-to-bracket me-1"></i> Login
+            </a>
+          </li>
+          <li class="nav-item ms-lg-2">
+            <a class="btn hh-btn-primary" href="{% url 'register' %}">
+              <i class="fa-solid fa-user-plus me-1"></i> Register
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== TOAST CONTAINER ===== -->
+<div class="hh-toast-container position-fixed top-0 end-0 p-3" style="z-index:9999" id="toastContainer">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="toast hh-toast hh-toast-{{ message.tags }} show align-items-center border-0" role="alert" id="toast_{{ forloop.counter }}">
+        <div class="d-flex">
+          <div class="toast-body">
+            {% if message.tags == 'success' %}<i class="fa-solid fa-circle-check me-2" style="color:#10b981"></i>
+            {% elif message.tags == 'error' or message.tags == 'danger' %}<i class="fa-solid fa-circle-xmark me-2" style="color:#ef4444"></i>
+            {% elif message.tags == 'warning' %}<i class="fa-solid fa-triangle-exclamation me-2" style="color:#f59e0b"></i>
+            {% else %}<i class="fa-solid fa-circle-info me-2 hh-text-primary"></i>{% endif %}
+            {{ message }}
+          </div>
+          <button type="button" class="btn-close me-2 m-auto" onclick="this.closest('.toast').remove()"></button>
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main>{% block content %}{% endblock %}</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="hh-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="hh-footer-brand">
+          <i class="fa-solid fa-house-chimney me-2"></i>Haven<span class="hh-brand-accent">Hub</span>
+        </div>
+        <p class="hh-footer-tagline">Your trusted platform for finding and listing rental homes across Kenya.</p>
+        <div class="hh-socials">
+          <a href="#"><i class="fab fa-facebook-f"></i></a>
+          <a href="#"><i class="fab fa-twitter"></i></a>
+          <a href="#"><i class="fab fa-instagram"></i></a>
+          <a href="#"><i class="fab fa-whatsapp"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-2 col-6">
+        <h6 class="hh-footer-heading">Explore</h6>
+        <ul class="hh-footer-links">
+          <li><a href="{% url 'home' %}">Home</a></li>
+          <li><a href="{% url 'house_list' %}">Browse Houses</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-2 col-6">
+        <h6 class="hh-footer-heading">Account</h6>
+        <ul class="hh-footer-links">
+          {% if user.is_authenticated %}
+            {% if user.role == 'landlord' %}
+            <li><a href="{% url 'landlord_dashboard' %}"><i class="fa-solid fa-gauge me-2"></i>Dashboard</a></li>
+            {% else %}
+            <li><a href="{% url 'tenant_dashboard' %}"><i class="fa-solid fa-gauge me-2"></i>Dashboard</a></li>
+            {% endif %}
+            <li>
+              <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" style="background:none;border:none;padding:0;color:rgba(255,255,255,.55);font-size:.87rem;cursor:pointer;">
+                  <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+                </button>
+              </form>
+            </li>
+          {% else %}
+            <li><a href="{% url 'login' %}">Login</a></li>
+            <li><a href="{% url 'register' %}">Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+      <div class="col-lg-4">
+        <h6 class="hh-footer-heading">Contact</h6>
+        <ul class="hh-footer-links">
+          <li><i class="fa-solid fa-location-dot me-2"></i> Nairobi, Kenya</li>
+          <li><i class="fa-solid fa-envelope me-2"></i> info@havenhub.co.ke</li>
+          <li><i class="fa-solid fa-phone me-2"></i> +254 700 000 000</li>
+        </ul>
+      </div>
+    </div>
+    <hr class="hh-footer-divider">
+    <p class="hh-footer-copy">© {% now "Y" %} HavenHub. All rights reserved.</p>
+  </div>
+</footer>
+
+<!-- Scripts — LOCAL -->
+<script src="{% static 'vendor/jquery.min.js' %}"></script>
+<script src="{% static 'vendor/jquery-ui.min.js' %}"></script>
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/havenhub.js' %}"></script>
+
+<script>
+// Auto-dismiss toasts
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(function() {
+    document.querySelectorAll('.hh-toast').forEach(function(t) {
+      t.style.transition = 'opacity .5s';
+      t.style.opacity = '0';
+      setTimeout(() => t.remove(), 500);
+    });
+  }, 4500);
+});
+
+// User dropdown toggle (no Alpine needed)
+function toggleUserMenu(btn) {
+  var dd = btn.closest('.hh-user-dropdown').querySelector('.hh-dropdown');
+  dd.classList.toggle('show');
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.hh-user-dropdown')) {
+    document.querySelectorAll('.hh-dropdown').forEach(d => d.classList.remove('show'));
+  }
+});
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

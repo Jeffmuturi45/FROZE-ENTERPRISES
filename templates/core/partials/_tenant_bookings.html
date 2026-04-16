@@ -1,0 +1,72 @@
+{% if bookings %}
+<div class="hh-table">
+  <table class="table table-hover mb-0">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Property</th>
+        <th>Move-in</th>
+        <th>Booked On</th>
+        <th>Status</th>
+        {% if show_cancel %}<th>Action</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td style="color:var(--hh-text-muted);font-size:.8rem;">#{{ b.id }}</td>
+        <td>
+          <div class="hh-house-mini">
+            {% if b.house.cover_image %}
+              <img src="{{ b.house.cover_image.image.url }}" class="hh-house-mini-img" style="border-radius:8px;">
+            {% else %}
+              <div class="hh-house-mini-img"><i class="fa-solid fa-house-chimney" style="color:var(--hh-soft);"></i></div>
+            {% endif %}
+            <div>
+              <div style="font-weight:600;font-size:.88rem;">{{ b.house.title|truncatechars:26 }}</div>
+              <div style="font-size:.75rem;color:var(--hh-text-muted);">
+                <i class="fa-solid fa-location-dot me-1"></i>{{ b.house.location }}
+              </div>
+              <div style="font-size:.75rem;color:var(--hh-primary);font-weight:600;">
+                KSh {{ b.house.rent_price|floatformat:0 }}/mo
+              </div>
+            </div>
+          </div>
+        </td>
+        <td style="font-size:.85rem;white-space:nowrap;">{{ b.move_in_date|date:"d M Y" }}</td>
+        <td style="font-size:.82rem;color:var(--hh-text-muted);white-space:nowrap;">{{ b.booking_date|date:"d M Y" }}</td>
+        <td>
+          <span class="hh-bk-badge hh-bk-{{ b.status.name|lower|default:'pending' }}">
+            {{ b.status.name|capfirst|default:"Pending" }}
+          </span>
+        </td>
+        {% if show_cancel %}
+        <td>
+          {% if b.status.name == 'pending' %}
+          <form method="post" action="{% url 'tenant_cancel_booking' b.pk %}" style="display:inline;"
+                onsubmit="return confirm('Cancel this booking?')">
+            {% csrf_token %}
+            <button class="hh-action-btn hh-action-delete" title="Cancel booking">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </form>
+          {% else %}
+            <span style="font-size:.78rem;color:var(--hh-text-muted);">—</span>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="hh-empty" style="padding:3rem 1rem;">
+  <div class="hh-empty-icon"><i class="fa-solid fa-calendar-xmark"></i></div>
+  <h5>No bookings yet</h5>
+  <p style="font-size:.88rem;">Browse available houses and make your first booking.</p>
+  <a href="{% url 'house_list' %}" class="hh-btn-primary mt-2" style="border-radius:8px;">
+    <i class="fa-solid fa-magnifying-glass me-1"></i> Browse Houses
+  </a>
+</div>
+{% endif %}

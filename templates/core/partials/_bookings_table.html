@@ -1,0 +1,65 @@
+{% if bookings %}
+<div class="hh-table">
+  <table class="table table-hover mb-0">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Tenant</th>
+        <th>Property</th>
+        <th>Move-in Date</th>
+        <th>Booked On</th>
+        <th>Status</th>
+        {% if not compact %}<th>Actions</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for booking in bookings %}
+      <tr>
+        <td style="color:var(--hh-text-muted);font-size:.8rem;">#{{ booking.id }}</td>
+        <td>
+          <div style="font-weight:600;font-size:.88rem;">{{ booking.tenant.user.get_full_name|default:booking.tenant.user.username }}</div>
+          <div style="font-size:.75rem;color:var(--hh-text-muted);">{{ booking.tenant.user.phone_number|default:"No phone" }}</div>
+        </td>
+        <td>
+          <div style="font-weight:500;font-size:.85rem;">{{ booking.house.title|truncatechars:24 }}</div>
+          <div style="font-size:.75rem;color:var(--hh-text-muted);">{{ booking.house.location }}</div>
+        </td>
+        <td style="font-size:.85rem;">{{ booking.move_in_date|date:"d M Y" }}</td>
+        <td style="font-size:.82rem;color:var(--hh-text-muted);">{{ booking.booking_date|date:"d M Y" }}</td>
+        <td>
+          <span class="hh-bk-badge hh-bk-{{ booking.status.name|lower }}">
+            {{ booking.status.name|capfirst }}
+          </span>
+        </td>
+        {% if not compact %}
+        <td>
+          <div style="display:flex;gap:.4rem;">
+            {% if booking.status.name == 'pending' %}
+            <form method="post" action="{% url 'booking_action' booking.pk 'confirm' %}" style="display:inline;">
+              {% csrf_token %}
+              <button class="hh-action-btn" style="background:#d1fae5;color:#065f46;" title="Confirm">
+                <i class="fa-solid fa-check"></i>
+              </button>
+            </form>
+            <form method="post" action="{% url 'booking_action' booking.pk 'cancel' %}" style="display:inline;">
+              {% csrf_token %}
+              <button class="hh-action-btn hh-action-delete" title="Cancel">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="hh-empty" style="padding:3rem 1rem;">
+  <div class="hh-empty-icon"><i class="fa-solid fa-calendar-xmark"></i></div>
+  <h5>No bookings yet</h5>
+  <p style="font-size:.88rem;">Booking requests will appear here once tenants start booking your properties.</p>
+</div>
+{% endif %}

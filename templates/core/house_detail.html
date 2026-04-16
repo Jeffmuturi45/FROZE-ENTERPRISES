@@ -1,0 +1,514 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ house.title }} — HavenHub{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Gallery ── */
+.hh-gallery { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:320px 160px; gap:8px; border-radius:var(--hh-radius); overflow:hidden; }
+.hh-gallery-main  { grid-row:1/3; position:relative; cursor:pointer; overflow:hidden; }
+.hh-gallery-thumb { position:relative; cursor:pointer; overflow:hidden; }
+.hh-gallery-main img, .hh-gallery-thumb img { width:100%; height:100%; object-fit:cover; transition:transform .4s ease; }
+.hh-gallery-main:hover img, .hh-gallery-thumb:hover img { transform:scale(1.05); }
+.hh-gallery-more { position:absolute; inset:0; background:rgba(10,77,82,.55); display:flex; align-items:center; justify-content:center; color:white; font-size:1.3rem; font-weight:700; font-family:var(--font-display); backdrop-filter:blur(2px); }
+.hh-gallery-no-img { background:linear-gradient(135deg,var(--hh-pale),var(--hh-light)); display:flex; align-items:center; justify-content:center; border-radius:var(--hh-radius); height:480px; }
+
+/* ── Lightbox ── */
+.hh-lightbox { position:fixed; inset:0; background:rgba(10,20,22,.93); z-index:9998; display:none; align-items:center; justify-content:center; padding:1rem; }
+.hh-lightbox.open { display:flex; }
+.hh-lightbox-inner { position:relative; max-width:900px; width:100%; }
+.hh-lightbox img { width:100%; max-height:80vh; object-fit:contain; border-radius:var(--hh-radius); }
+.hh-lb-close { position:absolute; top:-44px; right:0; background:rgba(255,255,255,.15); border:none; color:white; width:36px; height:36px; border-radius:50%; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:var(--hh-transition); }
+.hh-lb-close:hover { background:rgba(255,255,255,.3); }
+.hh-lb-prev, .hh-lb-next { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.15); border:none; color:white; width:44px; height:44px; border-radius:50%; font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:var(--hh-transition); }
+.hh-lb-prev:hover, .hh-lb-next:hover { background:var(--hh-primary); }
+.hh-lb-prev { left:-56px; } .hh-lb-next { right:-56px; }
+.hh-lb-counter { text-align:center; color:rgba(255,255,255,.6); font-size:.85rem; margin-top:.6rem; }
+
+/* ── Price card ── */
+.hh-price-card { background:white; border:1.5px solid var(--hh-light); border-radius:var(--hh-radius); padding:1.8rem; position:sticky; top:84px; box-shadow:var(--hh-shadow-lg); }
+.hh-price-big { font-family:var(--font-display); font-size:2rem; font-weight:700; color:var(--hh-primary); line-height:1; }
+.hh-price-per { font-size:.85rem; color:var(--hh-text-muted); }
+
+/* ── Amenity chips ── */
+.hh-amenity { display:inline-flex; align-items:center; gap:.45rem; background:var(--hh-pale); color:var(--hh-primary); border:1px solid var(--hh-light); padding:.4rem .9rem; border-radius:99px; font-size:.82rem; font-weight:500; }
+
+/* ── Map placeholder ── */
+.hh-map-ph { background:linear-gradient(135deg,var(--hh-pale),#e0f2f1); border-radius:var(--hh-radius); height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:1.5px dashed var(--hh-light); color:var(--hh-text-muted); gap:.5rem; }
+.hh-map-ph i { font-size:2.5rem; color:var(--hh-soft); opacity:.6; }
+
+/* ── Landlord card ── */
+.hh-landlord-card { background:var(--hh-pale); border-radius:var(--hh-radius); padding:1.4rem; display:flex; gap:1rem; align-items:center; border:1px solid var(--hh-light); }
+.hh-landlord-avatar { width:54px; height:54px; border-radius:50%; background:linear-gradient(135deg,var(--hh-primary),var(--hh-soft)); display:flex; align-items:center; justify-content:center; color:white; font-size:1.3rem; flex-shrink:0; }
+
+/* ── Section heading ── */
+.hh-detail-heading { font-size:1.1rem; font-weight:700; color:var(--hh-text-dark); display:flex; align-items:center; gap:.5rem; padding-bottom:.6rem; border-bottom:2px solid var(--hh-light); margin-bottom:1.2rem; }
+.hh-detail-heading i { color:var(--hh-soft); font-size:1rem; }
+
+/* ── Booking section ── */
+.hh-book-login-prompt { background:linear-gradient(135deg,var(--hh-pale),#e0f2f1); border:1.5px solid var(--hh-light); border-radius:var(--hh-radius-sm); padding:1.2rem; text-align:center; }
+.hh-book-login-prompt i { font-size:1.8rem; color:var(--hh-primary); margin-bottom:.5rem; display:block; }
+
+/* ── Modal booking form ── */
+.hh-modal .modal-content { border-radius:var(--hh-radius); border:1px solid var(--hh-light); }
+.hh-modal .modal-header { background:linear-gradient(135deg,var(--hh-dark),var(--hh-primary)); color:white; border-radius:var(--hh-radius) var(--hh-radius) 0 0; border:none; }
+.hh-modal .modal-title { color:white; font-family:var(--font-display); }
+.hh-modal .btn-close { filter:invert(1); }
+
+/* ── Similar cards ── */
+.hh-sim-card { background:white; border-radius:var(--hh-radius); overflow:hidden; border:1px solid var(--hh-border); transition:var(--hh-transition); height:100%; display:flex; flex-direction:column; }
+.hh-sim-card:hover { transform:translateY(-4px); box-shadow:var(--hh-shadow); border-color:var(--hh-light); }
+.hh-sim-img { width:100%; height:160px; object-fit:cover; }
+.hh-sim-img-ph { width:100%; height:160px; background:linear-gradient(135deg,var(--hh-pale),var(--hh-light)); display:flex; align-items:center; justify-content:center; }
+.hh-sim-body { padding:1rem; flex:1; display:flex; flex-direction:column; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- BREADCRUMB HERO -->
+<div class="hh-page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb hh-breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'house_list' %}">Browse Houses</a></li>
+        <li class="breadcrumb-item active">{{ house.title }}</li>
+      </ol>
+    </nav>
+    <h1>{{ house.title }}</h1>
+    <p>
+      <i class="fa-solid fa-location-dot me-1"></i>{{ house.location }}
+      &nbsp;&bull;&nbsp;
+      <span class="badge {% if house.status == 'available' %}bg-success{% else %}bg-danger{% endif %} ms-1" style="font-size:.8rem;">
+        {{ house.get_status_display }}
+      </span>
+    </p>
+  </div>
+</div>
+
+<div class="container" style="padding-top:2.5rem;padding-bottom:4rem;">
+  <div class="row g-4">
+
+    <!-- ══ LEFT COLUMN ══ -->
+    <div class="col-lg-8">
+
+      <!-- 1. GALLERY -->
+      {% with images=house.images.all %}
+      {% if images %}
+        <div class="hh-gallery mb-4" id="galleryGrid">
+          <div class="hh-gallery-main" onclick="openLightbox(0)">
+            <img src="{{ images.0.image.url }}" alt="{{ house.title }}" id="galleryMainImg">
+            <div style="position:absolute;bottom:.75rem;left:.75rem;">
+              <span style="background:rgba(0,0,0,.5);color:white;padding:.3rem .75rem;border-radius:99px;font-size:.78rem;backdrop-filter:blur(4px);">
+                <i class="fa-solid fa-camera me-1"></i>{{ images|length }} photo{{ images|length|pluralize }}
+              </span>
+            </div>
+          </div>
+          {% if images|length > 1 %}
+          <div class="hh-gallery-thumb" onclick="openLightbox(1)">
+            <img src="{{ images.1.image.url }}" alt="">
+          </div>
+          {% endif %}
+          {% if images|length > 2 %}
+          <div class="hh-gallery-thumb" onclick="openLightbox(2)">
+            <img src="{{ images.2.image.url }}" alt="">
+            {% if images|length > 3 %}
+            <div class="hh-gallery-more">+{{ images|length|add:"-3" }} more</div>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+        <!-- Image URLs for lightbox -->
+        <script>
+          var houseImgs = [{% for img in images %}"{{ img.image.url }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+        </script>
+      {% else %}
+        <div class="hh-gallery-no-img mb-4">
+          <i class="fa-solid fa-house-chimney" style="font-size:4rem;color:var(--hh-soft);opacity:.35;"></i>
+          <p class="text-muted mt-2 mb-0">No photos uploaded yet</p>
+        </div>
+      {% endif %}
+      {% endwith %}
+
+      <!-- 2. KEY FACTS -->
+      <div class="hh-form-card mb-4">
+        <div class="hh-detail-heading"><i class="fa-solid fa-circle-info"></i> Property Details</div>
+        <div class="row g-3">
+          <div class="col-6 col-md-3 text-center">
+            <div style="font-size:1.6rem;color:var(--hh-soft);"><i class="fa-solid fa-bed"></i></div>
+            <div style="font-weight:700;font-size:1.1rem;">{{ house.bedrooms }}</div>
+            <div style="font-size:.78rem;color:var(--hh-text-muted);">Bedroom{{ house.bedrooms|pluralize }}</div>
+          </div>
+          <div class="col-6 col-md-3 text-center">
+            <div style="font-size:1.6rem;color:var(--hh-soft);"><i class="fa-solid fa-bath"></i></div>
+            <div style="font-weight:700;font-size:1.1rem;">{{ house.bathrooms }}</div>
+            <div style="font-size:.78rem;color:var(--hh-text-muted);">Bathroom{{ house.bathrooms|pluralize }}</div>
+          </div>
+          <div class="col-6 col-md-3 text-center">
+            <div style="font-size:1.6rem;color:var(--hh-soft);"><i class="fa-solid fa-tag"></i></div>
+            <div style="font-weight:700;font-size:1.1rem;">{{ house.house_type }}</div>
+            <div style="font-size:.78rem;color:var(--hh-text-muted);">Type</div>
+          </div>
+          <div class="col-6 col-md-3 text-center">
+            <div style="font-size:1.6rem;color:var(--hh-soft);"><i class="fa-solid fa-couch"></i></div>
+            <div style="font-weight:700;font-size:1.1rem;">{% if house.is_furnished %}Yes{% else %}No{% endif %}</div>
+            <div style="font-size:.78rem;color:var(--hh-text-muted);">Furnished</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. DESCRIPTION -->
+      <div class="hh-form-card mb-4">
+        <div class="hh-detail-heading"><i class="fa-solid fa-file-lines"></i> Description</div>
+        <p style="color:var(--hh-text-muted);line-height:1.8;font-size:.95rem;margin:0;">{{ house.description|linebreaksbr }}</p>
+      </div>
+
+      <!-- 4. AMENITIES -->
+      <div class="hh-form-card mb-4">
+        <div class="hh-detail-heading"><i class="fa-solid fa-list-check"></i> Amenities & Features</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% if house.is_furnished %}<span class="hh-amenity"><i class="fa-solid fa-couch"></i> Furnished</span>{% endif %}
+          <span class="hh-amenity"><i class="fa-solid fa-bed"></i> {{ house.bedrooms }} Bedroom{{ house.bedrooms|pluralize }}</span>
+          <span class="hh-amenity"><i class="fa-solid fa-bath"></i> {{ house.bathrooms }} Bathroom{{ house.bathrooms|pluralize }}</span>
+          <span class="hh-amenity"><i class="fa-solid fa-droplet"></i> Running Water</span>
+          <span class="hh-amenity"><i class="fa-solid fa-bolt"></i> Electricity</span>
+          <span class="hh-amenity"><i class="fa-solid fa-shield-halved"></i> Security</span>
+          <span class="hh-amenity"><i class="fa-solid fa-car"></i> Parking</span>
+          {% if house.status == 'available' %}
+            <span class="hh-amenity" style="background:#d1fae5;color:#065f46;border-color:#a7f3d0;">
+              <i class="fa-solid fa-circle-check"></i> Available Now
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 5. LANDLORD -->
+      <div class="hh-form-card mb-4">
+        <div class="hh-detail-heading"><i class="fa-solid fa-user-tie"></i> Listed By</div>
+        <div class="hh-landlord-card">
+          <div class="hh-landlord-avatar"><i class="fa-solid fa-user"></i></div>
+          <div>
+            <div style="font-weight:700;font-size:1rem;">{{ house.landlord.user.get_full_name|default:house.landlord.user.username }}</div>
+            {% if house.landlord.business_name %}
+              <div style="font-size:.85rem;color:var(--hh-text-muted);"><i class="fa-solid fa-building me-1"></i>{{ house.landlord.business_name }}</div>
+            {% endif %}
+            <div style="font-size:.82rem;color:var(--hh-text-muted);margin-top:.3rem;">
+              {% if house.landlord.verified %}
+                <span style="color:#059669;"><i class="fa-solid fa-circle-check me-1"></i>Verified Landlord</span>
+              {% else %}
+                <span><i class="fa-solid fa-clock me-1"></i>Unverified</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. MAP -->
+      <div class="hh-form-card mb-4">
+        <div class="hh-detail-heading"><i class="fa-solid fa-map-location-dot"></i> Location</div>
+        <div class="hh-map-ph">
+          <i class="fa-solid fa-map-pin"></i>
+          <strong>{{ house.location }}</strong>
+          <span style="font-size:.82rem;">Interactive map coming soon</span>
+        </div>
+        <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap;">
+          {% if house.location.area %}<span class="hh-amenity"><i class="fa-solid fa-location-dot"></i> {{ house.location.area }}</span>{% endif %}
+          <span class="hh-amenity"><i class="fa-solid fa-city"></i> {{ house.location.town }}</span>
+          <span class="hh-amenity"><i class="fa-solid fa-map"></i> {{ house.location.county }}</span>
+        </div>
+      </div>
+
+    </div><!-- /col-lg-8 -->
+
+    <!-- ══ RIGHT SIDEBAR ══ -->
+    <div class="col-lg-4">
+      <div class="hh-price-card">
+
+        <!-- Price -->
+        <div class="d-flex align-items-end gap-2 mb-3">
+          <div>
+            <div class="hh-price-big">KSh {{ house.rent_price|floatformat:0 }}</div>
+            <div class="hh-price-per">per month</div>
+          </div>
+          <span class="badge ms-auto {% if house.status == 'available' %}bg-success{% else %}bg-danger{% endif %}"
+                style="font-size:.78rem;padding:.4rem .75rem;border-radius:99px;">
+            {{ house.get_status_display }}
+          </span>
+        </div>
+
+        <hr class="hh-divider" style="margin:1rem 0;">
+
+        <!-- Quick facts grid -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1.2rem;">
+          <div style="background:var(--hh-pale);border-radius:8px;padding:.65rem .85rem;">
+            <div style="font-size:.72rem;color:var(--hh-text-muted);text-transform:uppercase;letter-spacing:.05em;">Type</div>
+            <div style="font-weight:600;font-size:.9rem;">{{ house.house_type }}</div>
+          </div>
+          <div style="background:var(--hh-pale);border-radius:8px;padding:.65rem .85rem;">
+            <div style="font-size:.72rem;color:var(--hh-text-muted);text-transform:uppercase;letter-spacing:.05em;">Bedrooms</div>
+            <div style="font-weight:600;font-size:.9rem;">{{ house.bedrooms }}</div>
+          </div>
+          <div style="background:var(--hh-pale);border-radius:8px;padding:.65rem .85rem;">
+            <div style="font-size:.72rem;color:var(--hh-text-muted);text-transform:uppercase;letter-spacing:.05em;">Bathrooms</div>
+            <div style="font-weight:600;font-size:.9rem;">{{ house.bathrooms }}</div>
+          </div>
+          <div style="background:var(--hh-pale);border-radius:8px;padding:.65rem .85rem;">
+            <div style="font-size:.72rem;color:var(--hh-text-muted);text-transform:uppercase;letter-spacing:.05em;">Furnished</div>
+            <div style="font-weight:600;font-size:.9rem;">{% if house.is_furnished %}Yes{% else %}No{% endif %}</div>
+          </div>
+        </div>
+
+        <!-- ── BOOKING SECTION ── -->
+        {% if house.status == 'available' %}
+
+          {% if user.is_authenticated %}
+
+            {% if user.role == 'tenant' %}
+              {% if already_booked %}
+                <!-- Already has a pending/confirmed booking -->
+                <div style="background:#d1fae5;border:1.5px solid #a7f3d0;border-radius:var(--hh-radius-sm);padding:1rem;text-align:center;margin-bottom:.75rem;">
+                  <i class="fa-solid fa-circle-check" style="color:#059669;font-size:1.4rem;display:block;margin-bottom:.4rem;"></i>
+                  <div style="font-weight:700;color:#065f46;">Booking Submitted</div>
+                  <div style="font-size:.82rem;color:#047857;margin-top:.2rem;">Status: <strong>{{ existing_booking.status.name|capfirst }}</strong></div>
+                </div>
+                <a href="{% url 'tenant_dashboard' %}" class="hh-btn-outline w-100 justify-content-center" style="border-radius:8px;">
+                  <i class="fa-solid fa-gauge me-1"></i> View in Dashboard
+                </a>
+
+              {% else %}
+                <!-- Tenant can book -->
+                <button class="hh-btn-primary w-100 justify-content-center mb-2"
+                        style="border-radius:8px;padding:.85rem;"
+                        onclick="document.getElementById('bookingModal').style.display='flex'">
+                  <i class="fa-solid fa-calendar-check me-1"></i> Book This House
+                </button>
+              {% endif %}
+
+            {% elif user.role == 'landlord' %}
+              <div class="hh-book-login-prompt">
+                <i class="fa-solid fa-building"></i>
+                <div style="font-weight:600;font-size:.9rem;color:var(--hh-text-dark);">Landlord Account</div>
+                <div style="font-size:.8rem;color:var(--hh-text-muted);margin-top:.3rem;">Only tenants can make bookings.</div>
+              </div>
+
+            {% else %}
+              <div class="hh-book-login-prompt">
+                <i class="fa-solid fa-shield-halved"></i>
+                <div style="font-weight:600;">Admin View</div>
+              </div>
+            {% endif %}
+
+          {% else %}
+            <!-- Not logged in -->
+            <div class="hh-book-login-prompt mb-3">
+              <i class="fa-solid fa-right-to-bracket"></i>
+              <div style="font-weight:700;color:var(--hh-text-dark);font-size:.95rem;">Sign in to Book</div>
+              <div style="font-size:.82rem;color:var(--hh-text-muted);margin:.3rem 0 .8rem;">Create a free tenant account to book this house.</div>
+              <div style="display:flex;gap:.5rem;justify-content:center;">
+                <a href="{% url 'login' %}?next={{ request.path }}" class="hh-btn-primary" style="border-radius:8px;font-size:.85rem;padding:.5rem 1rem;">
+                  <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
+                </a>
+                <a href="{% url 'register' %}?role=tenant" class="hh-btn-outline" style="border-radius:8px;font-size:.85rem;padding:.5rem 1rem;">
+                  Register
+                </a>
+              </div>
+            </div>
+          {% endif %}
+
+        {% else %}
+          <button class="hh-btn-primary w-100 justify-content-center" style="border-radius:8px;padding:.85rem;opacity:.5;" disabled>
+            <i class="fa-solid fa-ban me-1"></i> Not Available
+          </button>
+        {% endif %}
+
+        <a href="{% url 'house_list' %}" class="hh-btn-outline w-100 justify-content-center mt-2" style="border-radius:8px;">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back to Listings
+        </a>
+
+        <hr class="hh-divider" style="margin:1.2rem 0;">
+        <div style="font-size:.8rem;color:var(--hh-text-muted);text-align:center;">
+          <i class="fa-regular fa-calendar me-1"></i> Listed {{ house.created_at|date:"d M Y" }}
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /row -->
+
+  <!-- SIMILAR LISTINGS -->
+  {% if similar %}
+  <div style="margin-top:3rem;">
+    <div class="d-flex align-items-end justify-content-between mb-3 flex-wrap gap-2">
+      <div>
+        <div class="hh-section-tag"><i class="fa-solid fa-layer-group"></i> More Like This</div>
+        <h2 class="hh-section-title mb-0" style="font-size:1.6rem;">Similar Listings</h2>
+      </div>
+      <a href="{% url 'house_list' %}" class="hh-btn-outline">View All</a>
+    </div>
+    <div class="row g-4">
+      {% for s in similar %}
+      <div class="col-md-4">
+        <div class="hh-sim-card">
+          <div class="hh-card-img-wrap">
+            {% if s.cover_image %}
+              <img src="{{ s.cover_image.image.url }}" class="hh-sim-img" alt="{{ s.title }}">
+            {% else %}
+              <div class="hh-sim-img-ph"><i class="fa-solid fa-house-chimney" style="font-size:2.5rem;color:var(--hh-soft);opacity:.4;"></i></div>
+            {% endif %}
+            <span class="hh-card-badge hh-badge-available">{{ s.get_status_display }}</span>
+          </div>
+          <div class="hh-sim-body">
+            <div class="hh-card-price" style="font-size:1.1rem;">KSh {{ s.rent_price|floatformat:0 }} <span>/mo</span></div>
+            <div class="hh-card-title">{{ s.title }}</div>
+            <div class="hh-card-location"><i class="fa-solid fa-location-dot"></i> {{ s.location }}</div>
+            <div class="hh-card-meta" style="margin-bottom:.8rem;">
+              <div class="hh-meta-item"><i class="fa-solid fa-bed"></i> {{ s.bedrooms }}</div>
+              <div class="hh-meta-item"><i class="fa-solid fa-bath"></i> {{ s.bathrooms }}</div>
+            </div>
+            <a href="{% url 'house_detail' s.pk %}" class="hh-btn-primary w-100 justify-content-center" style="border-radius:8px;margin-top:auto;">
+              View <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div><!-- /container -->
+
+
+<!-- ══ BOOKING MODAL ══ -->
+<div id="bookingModal" style="display:none;position:fixed;inset:0;background:rgba(10,20,22,.6);z-index:9000;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:white;border-radius:var(--hh-radius);max-width:480px;width:100%;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.25);">
+
+    <!-- Modal header -->
+    <div style="background:linear-gradient(135deg,var(--hh-dark),var(--hh-primary));padding:1.5rem 1.8rem;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="color:rgba(255,255,255,.7);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;">Booking Request</div>
+        <div style="color:white;font-family:var(--font-display);font-size:1.2rem;font-weight:700;">{{ house.title }}</div>
+      </div>
+      <button onclick="document.getElementById('bookingModal').style.display='none'"
+              style="background:rgba(255,255,255,.15);border:none;color:white;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Modal body -->
+    <form method="post" action="{% url 'tenant_book' %}" id="bookForm">
+      {% csrf_token %}
+      <input type="hidden" name="house_id" value="{{ house.pk }}">
+
+      <div style="padding:1.8rem;">
+        <!-- House summary -->
+        <div style="background:var(--hh-pale);border-radius:var(--hh-radius-sm);padding:1rem;margin-bottom:1.4rem;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:.75rem;color:var(--hh-text-muted);text-transform:uppercase;letter-spacing:.05em;">Monthly Rent</div>
+            <div style="font-family:var(--font-display);font-size:1.4rem;font-weight:700;color:var(--hh-primary);">KSh {{ house.rent_price|floatformat:0 }}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:.75rem;color:var(--hh-text-muted);">{{ house.house_type }} &bull; {{ house.bedrooms }}BR</div>
+            <div style="font-size:.82rem;color:var(--hh-text-muted);"><i class="fa-solid fa-location-dot me-1"></i>{{ house.location }}</div>
+          </div>
+        </div>
+
+        <!-- Move-in date -->
+        <div class="mb-3">
+          <label class="hh-label">Preferred Move-in Date <span class="text-danger">*</span></label>
+          <div class="hh-input-group">
+            <i class="fa-solid fa-calendar hh-input-icon"></i>
+            <input type="date" name="move_in_date" class="hh-input" required
+                   min="{% now 'Y-m-d' %}" style="padding-left:2.8rem;">
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="mb-3">
+          <label class="hh-label">Message to Landlord <span style="color:var(--hh-text-muted);font-weight:400;">(optional)</span></label>
+          <textarea name="notes" class="hh-input" rows="3"
+                    placeholder="Any questions or special requests…"></textarea>
+        </div>
+
+        <!-- Notice -->
+        <div style="background:#fef3c7;border-radius:var(--hh-radius-sm);padding:.75rem 1rem;font-size:.82rem;color:#92400e;display:flex;gap:.5rem;align-items:flex-start;">
+          <i class="fa-solid fa-triangle-exclamation" style="margin-top:2px;flex-shrink:0;"></i>
+          <span>Your request will be <strong>pending</strong> until the landlord reviews and confirms it. You'll be notified on your dashboard.</span>
+        </div>
+      </div>
+
+      <!-- Modal footer -->
+      <div style="padding:0 1.8rem 1.8rem;display:flex;gap:.75rem;">
+        <button type="button"
+                onclick="document.getElementById('bookingModal').style.display='none'"
+                class="hh-btn-outline w-100 justify-content-center" style="border-radius:8px;">
+          Cancel
+        </button>
+        <button type="submit" class="hh-btn-primary w-100 justify-content-center"
+                style="border-radius:8px;" id="bookSubmitBtn">
+          <i class="fa-solid fa-calendar-check me-1"></i> Confirm Request
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="hh-lightbox" class="hh-lightbox" onclick="closeLightboxOutside(event)">
+  <div class="hh-lightbox-inner">
+    <button class="hh-lb-close" onclick="closeLightbox()"><i class="fa-solid fa-xmark"></i></button>
+    <button class="hh-lb-prev" onclick="lbNav(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+    <button class="hh-lb-next" onclick="lbNav(1)"><i class="fa-solid fa-chevron-right"></i></button>
+    <img src="" alt="" id="lbImg">
+    <div class="hh-lb-counter" id="lbCounter"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Lightbox ──────────────────────────────────────────────────
+var lbIndex = 0;
+var lbImgs  = typeof houseImgs !== 'undefined' ? houseImgs : [];
+
+function openLightbox(idx) {
+  lbIndex = idx;
+  document.getElementById('lbImg').src = lbImgs[lbIndex];
+  document.getElementById('lbCounter').textContent = (lbIndex+1) + ' / ' + lbImgs.length;
+  document.getElementById('hh-lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox() {
+  document.getElementById('hh-lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeLightboxOutside(e) {
+  if (e.target === document.getElementById('hh-lightbox')) closeLightbox();
+}
+function lbNav(dir) {
+  lbIndex = (lbIndex + dir + lbImgs.length) % lbImgs.length;
+  document.getElementById('lbImg').src = lbImgs[lbIndex];
+  document.getElementById('lbCounter').textContent = (lbIndex+1) + ' / ' + lbImgs.length;
+}
+document.addEventListener('keydown', function(e) {
+  if (!document.getElementById('hh-lightbox').classList.contains('open')) return;
+  if (e.key === 'Escape')     closeLightbox();
+  if (e.key === 'ArrowLeft')  lbNav(-1);
+  if (e.key === 'ArrowRight') lbNav(1);
+});
+
+// ── Booking modal ─────────────────────────────────────────────
+document.getElementById('bookForm') && document.getElementById('bookForm').addEventListener('submit', function() {
+  var btn = document.getElementById('bookSubmitBtn');
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Submitting…';
+  btn.disabled = true;
+});
+
+// Close booking modal on Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') document.getElementById('bookingModal').style.display = 'none';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Browse Houses — HavenHub{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HERO -->
+<div class="hh-page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb hh-breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+        <li class="breadcrumb-item active">Browse Houses</li>
+      </ol>
+    </nav>
+    <h1><i class="fa-solid fa-building me-2"></i>Browse Houses</h1>
+    <p>{{ total_results }} listing{{ total_results|pluralize }} found</p>
+  </div>
+</div>
+
+<!-- FILTER + RESULTS -->
+<section class="hh-section" style="padding-top:2.5rem;">
+  <div class="container">
+    <div class="row g-4">
+
+      <!-- SIDEBAR FILTERS -->
+      <div class="col-lg-3">
+        <div class="hh-form-card" style="padding:1.5rem; position:sticky; top:80px;">
+          <h6 style="font-weight:700; margin-bottom:1.2rem;">
+            <i class="fa-solid fa-sliders me-2 hh-text-primary"></i>Filters
+          </h6>
+          <form method="get" id="houseFilterForm">
+            <div class="mb-3">
+              <label class="hh-label">Location</label>
+              <div class="hh-search-icon-wrap">
+                <i class="fa-solid fa-location-dot hh-icon"></i>
+                <input type="text" name="location" id="id_location_search"
+                       class="hh-search-input" placeholder="Town or area"
+                       value="{{ filters.location }}" autocomplete="off">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="hh-label">House Type</label>
+              <select name="type" class="hh-select">
+                <option value="">Any Type</option>
+                {% for ht in house_types %}
+                  <option value="{{ ht.id }}" {% if filters.type == ht.id|stringformat:"s" %}selected{% endif %}>
+                    {{ ht.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="hh-label">Min Price (KSh)</label>
+              <input type="number" name="min_price" class="hh-input"
+                     placeholder="e.g. 5000" value="{{ filters.min_price }}">
+            </div>
+            <div class="mb-3">
+              <label class="hh-label">Max Price (KSh)</label>
+              <input type="number" name="max_price" class="hh-input"
+                     placeholder="e.g. 50000" value="{{ filters.max_price }}">
+            </div>
+            <button type="submit" class="hh-btn-primary w-100 justify-content-center" style="border-radius:8px;">
+              <i class="fa-solid fa-filter"></i> Apply Filters
+            </button>
+            <a href="{% url 'house_list' %}" class="hh-btn-outline w-100 justify-content-center mt-2" style="border-radius:8px;">
+              <i class="fa-solid fa-rotate-left"></i> Clear
+            </a>
+          </form>
+        </div>
+      </div>
+
+      <!-- HOUSE GRID -->
+      <div class="col-lg-9">
+        {% if houses %}
+          <div class="row g-4">
+            {% for house in houses %}
+              <div class="col-md-6 col-xl-4">
+                <div class="hh-card">
+                  <div class="hh-card-img-wrap">
+                    {% if house.cover_image %}
+                      <img src="{{ house.cover_image.image.url }}" class="hh-card-img" alt="{{ house.title }}">
+                    {% else %}
+                      <div class="hh-card-img d-flex align-items-center justify-content-center"
+                           style="background:linear-gradient(135deg,#ede9fe,#ddd6fe);">
+                        <i class="fa-solid fa-house-chimney" style="font-size:3rem;color:#8b5cf6;opacity:.5;"></i>
+                      </div>
+                    {% endif %}
+                    <span class="hh-card-badge {% if house.status == 'available' %}hh-badge-available{% else %}hh-badge-booked{% endif %}">
+                      {{ house.get_status_display }}
+                    </span>
+                  </div>
+                  <div class="hh-card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div class="hh-card-price">KSh {{ house.rent_price|floatformat:0 }} <span>/ mo</span></div>
+                      <span class="badge" style="background:var(--hh-purple-light);color:var(--hh-purple-mid);font-size:.7rem;">
+                        {{ house.house_type }}
+                      </span>
+                    </div>
+                    <div class="hh-card-title">{{ house.title }}</div>
+                    <div class="hh-card-location">
+                      <i class="fa-solid fa-location-dot"></i> {{ house.location }}
+                    </div>
+                    <div class="hh-card-meta">
+                      <div class="hh-meta-item"><i class="fa-solid fa-bed"></i> {{ house.bedrooms }}</div>
+                      <div class="hh-meta-item"><i class="fa-solid fa-bath"></i> {{ house.bathrooms }}</div>
+                      {% if house.is_furnished %}
+                      <div class="hh-meta-item"><i class="fa-solid fa-couch"></i> Furnished</div>
+                      {% endif %}
+                    </div>
+                    <a href="{% url 'house_detail' house.pk %}" class="hh-btn-primary w-100 justify-content-center mt-3" style="border-radius:8px;">
+                      View Details
+                    </a>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="hh-empty">
+            <div class="hh-empty-icon"><i class="fa-solid fa-house-circle-xmark"></i></div>
+            <h5>No houses found</h5>
+            <p>Try adjusting your filters or <a href="{% url 'house_list' %}" class="hh-text-primary">clear all</a>.</p>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}

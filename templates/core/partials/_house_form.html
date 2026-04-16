@@ -1,0 +1,166 @@
+{% load static %}
+<form method="post" action="{% url action_url %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="row g-4">
+
+    <!-- ── Left: Core details ── -->
+    <div class="col-lg-8">
+      <div class="hh-form-section mb-4">
+        <div class="hh-form-title"><i class="fa-solid fa-file-lines"></i> Basic Information</div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="hh-label">Listing Title <span style="color:#dc2626">*</span></label>
+            <input type="text" name="title" class="hh-input" required
+                   placeholder="e.g. Spacious 2BR in Westlands"
+                   value="{{ form.title.value|default:'' }}">
+            {% if form.title.errors %}<div style="color:#dc2626;font-size:.78rem;margin-top:.25rem;">{{ form.title.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="hh-label">House Type <span style="color:#dc2626">*</span></label>
+            <select name="house_type" class="hh-select" required>
+              <option value="">Select type…</option>
+              {% for ht in house_types %}
+                <option value="{{ ht.id }}" {% if form.house_type.value|stringformat:"s" == ht.id|stringformat:"s" %}selected{% endif %}>{{ ht.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="hh-label">Rent Price (KSh / month) <span style="color:#dc2626">*</span></label>
+            <input type="number" name="rent_price" class="hh-input" required
+                   placeholder="e.g. 15000" min="0"
+                   value="{{ form.rent_price.value|default:'' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="hh-label">Bedrooms</label>
+            <input type="number" name="bedrooms" class="hh-input" min="1" value="{{ form.bedrooms.value|default:'1' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="hh-label">Bathrooms</label>
+            <input type="number" name="bathrooms" class="hh-input" min="1" value="{{ form.bathrooms.value|default:'1' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="hh-label">Furnished?</label>
+            <select name="is_furnished" class="hh-select">
+              <option value="False" {% if not form.is_furnished.value %}selected{% endif %}>No</option>
+              <option value="True"  {% if form.is_furnished.value %}selected{% endif %}>Yes</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="hh-label">Description <span style="color:#dc2626">*</span></label>
+            <textarea name="description" class="hh-input" rows="4" required
+                      placeholder="Describe the property — features, surroundings, access…">{{ form.description.value|default:'' }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="hh-form-section mb-4">
+        <div class="hh-form-title"><i class="fa-solid fa-map-location-dot"></i> Location</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="hh-label">County <span style="color:#dc2626">*</span></label>
+            <input type="text" name="county" class="hh-input" required placeholder="e.g. Nairobi"
+                   value="{{ form.county.value|default:'' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="hh-label">Town <span style="color:#dc2626">*</span></label>
+            <input type="text" name="town" class="hh-input" id="id_town_input" required
+                   placeholder="e.g. Westlands" autocomplete="off"
+                   value="{{ form.town.value|default:'' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="hh-label">Area / Estate</label>
+            <input type="text" name="area" class="hh-input" placeholder="e.g. Parklands"
+                   value="{{ form.area.value|default:'' }}">
+          </div>
+        </div>
+      </div>
+
+      <!-- Photos -->
+      <div class="hh-form-section">
+        <div class="hh-form-title"><i class="fa-solid fa-images"></i> Photos</div>
+        <p style="font-size:.83rem;color:var(--hh-text-muted);margin-bottom:.75rem;">
+          Upload up to 8 photos. First uploaded photo becomes the cover image.
+        </p>
+
+        <!-- Existing images (edit mode) -->
+        {% if existing_images %}
+        <div class="hh-img-grid mb-3" id="existingImgGrid">
+          {% for img in existing_images %}
+          <div class="hh-img-item" id="imgItem{{ img.id }}">
+            <img src="{{ img.image.url }}" alt="">
+            {% if img.is_cover %}<span class="hh-cover-badge">Cover</span>{% endif %}
+            <button type="button" class="hh-img-del" onclick="deleteImage({{ img.id }})">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- New image upload -->
+        <div class="hh-img-grid" id="newImgPreview"></div>
+
+        <label class="hh-img-add mt-2" style="cursor:pointer;display:flex;flex-direction:row;gap:.5rem;height:52px;border-radius:10px;padding:0 1rem;justify-content:center;">
+          <i class="fa-solid fa-cloud-arrow-up" style="font-size:1.1rem;"></i>
+          <span>Click to upload photos</span>
+          <input type="file" name="images" multiple accept="image/*" id="photoUpload" style="display:none" onchange="previewImages(this)">
+        </label>
+        <div style="font-size:.75rem;color:var(--hh-text-muted);margin-top:.4rem;">JPG, PNG, WEBP — max 5MB each</div>
+      </div>
+    </div>
+
+    <!-- ── Right: Status + Submit ── -->
+    <div class="col-lg-4">
+      <div class="hh-form-section mb-3" style="position:sticky;top:84px;">
+        <div class="hh-form-title"><i class="fa-solid fa-sliders"></i> Publishing</div>
+        <div class="mb-3">
+          <label class="hh-label">Availability Status</label>
+          <select name="status" class="hh-select">
+            <option value="available" {% if form.status.value == 'available' or not form.status.value %}selected{% endif %}>✅ Available</option>
+            <option value="unavailable" {% if form.status.value == 'unavailable' %}selected{% endif %}>🚫 Unavailable</option>
+          </select>
+          <div style="font-size:.75rem;color:var(--hh-text-muted);margin-top:.3rem;">
+            Set to Available to make it visible to tenants.
+          </div>
+        </div>
+        <button type="submit" class="hh-btn-primary w-100 justify-content-center" style="border-radius:8px;padding:.85rem;">
+          <i class="fa-solid fa-floppy-disk me-1"></i> {{ btn_label }}
+        </button>
+        <button type="button" class="hh-btn-outline w-100 justify-content-center mt-2" style="border-radius:8px;"
+                onclick="history.back()">
+          Cancel
+        </button>
+      </div>
+    </div>
+
+  </div>
+</form>
+
+<script>
+function previewImages(input) {
+  const grid = document.getElementById('newImgPreview');
+  grid.innerHTML = '';
+  Array.from(input.files).slice(0, 8).forEach((file, i) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const div = document.createElement('div');
+      div.className = 'hh-img-item';
+      div.innerHTML = `<img src="${e.target.result}" alt="">
+        ${i === 0 ? '<span class="hh-cover-badge">Cover</span>' : ''}`;
+      grid.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function deleteImage(imgId) {
+  if (!confirm('Remove this photo?')) return;
+  fetch(`/landlord/image/${imgId}/delete/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' }
+  }).then(r => r.json()).then(data => {
+    if (data.ok) document.getElementById('imgItem' + imgId).remove();
+  });
+}
+</script>

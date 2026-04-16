@@ -1,0 +1,548 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Landlord Dashboard — HavenHub{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Shell ── */
+.hh-dash { display:flex; min-height:calc(100vh - 72px); background:var(--hh-off-white); }
+
+/* ── Sidebar ── */
+.hh-sidebar {
+  width:260px; flex-shrink:0; background:var(--hh-dark);
+  display:flex; flex-direction:column;
+  position:sticky; top:72px; height:calc(100vh - 72px);
+  overflow-y:auto; padding:1.5rem 1rem;
+}
+.hh-sidebar-user {
+  display:flex; align-items:center; gap:.85rem; padding:1rem;
+  background:rgba(255,255,255,.08); border-radius:var(--hh-radius);
+  margin-bottom:1.5rem; border:1px solid rgba(255,255,255,.1);
+}
+.hh-sidebar-avatar {
+  width:44px; height:44px; border-radius:50%;
+  background:linear-gradient(135deg,var(--hh-soft),var(--hh-mid));
+  display:flex; align-items:center; justify-content:center;
+  color:white; font-size:1rem; flex-shrink:0;
+}
+.hh-sidebar-name  { font-weight:700; font-size:.9rem; color:white; line-height:1.2; }
+.hh-sidebar-role  { font-size:.73rem; color:rgba(255,255,255,.55); font-weight:500; }
+.hh-sidebar-label {
+  font-size:.68rem; font-weight:700; text-transform:uppercase;
+  letter-spacing:.1em; color:rgba(255,255,255,.35);
+  padding:0 .6rem; margin:.8rem 0 .3rem;
+}
+.hh-sidebar-link {
+  display:flex; align-items:center; gap:.7rem; padding:.65rem .85rem;
+  border-radius:var(--hh-radius-sm); color:rgba(255,255,255,.7);
+  font-size:.88rem; font-weight:500; transition:var(--hh-transition);
+  text-decoration:none; cursor:pointer; border:none;
+  background:none; width:100%; text-align:left;
+}
+.hh-sidebar-link:hover { background:rgba(255,255,255,.1); color:white; }
+
+/* ── ACTIVE: white text + teal bg, no hiding ── */
+.hh-sidebar-link.active {
+  background:var(--hh-primary) !important;
+  color:white !important;
+  box-shadow:0 4px 14px rgba(13,115,119,.4);
+}
+.hh-sidebar-link.active i  { color:white !important; opacity:1 !important; }
+.hh-sidebar-link.active .hh-sidebar-badge { background:rgba(255,255,255,.25); color:white; }
+
+.hh-sidebar-link i { width:18px; text-align:center; color:rgba(255,255,255,.5); font-size:.95rem; }
+.hh-sidebar-badge {
+  margin-left:auto; background:rgba(255,255,255,.12); color:rgba(255,255,255,.8);
+  font-size:.7rem; font-weight:700; padding:.15rem .5rem;
+  border-radius:99px; min-width:20px; text-align:center;
+}
+
+/* ── Main ── */
+.hh-dash-main { flex:1; padding:2rem 2.5rem; overflow-x:hidden; }
+.hh-section-panel { display:none; }
+.hh-section-panel.active { display:block; }
+.hh-dash-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem; }
+.hh-dash-title    { font-size:1.4rem; font-weight:700; margin:0; }
+.hh-dash-subtitle { font-size:.85rem; color:var(--hh-text-muted); margin:0; }
+
+/* ── Stat cards ── */
+.hh-stat-card { background:white; border-radius:var(--hh-radius); padding:1.4rem 1.6rem; border:1px solid var(--hh-border); transition:var(--hh-transition); display:flex; align-items:center; gap:1rem; }
+.hh-stat-card:hover { box-shadow:var(--hh-shadow); border-color:var(--hh-light); transform:translateY(-2px); }
+.hh-stat-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; }
+.hh-stat-icon.teal  { background:linear-gradient(135deg,var(--hh-primary),var(--hh-soft)); color:white; }
+.hh-stat-icon.green { background:linear-gradient(135deg,#059669,#10b981); color:white; }
+.hh-stat-icon.amber { background:linear-gradient(135deg,#d97706,#f59e0b); color:white; }
+.hh-stat-icon.blue  { background:linear-gradient(135deg,#2563eb,#3b82f6); color:white; }
+.hh-stat-val { font-family:var(--font-display); font-size:1.8rem; font-weight:700; line-height:1; }
+.hh-stat-lbl { font-size:.8rem; color:var(--hh-text-muted); margin-top:.2rem; }
+
+/* ── Table ── */
+.hh-table { background:white; border-radius:var(--hh-radius); overflow:hidden; border:1px solid var(--hh-border); }
+.hh-table table { margin:0; width:100%; }
+.hh-table thead th { background:var(--hh-pale); color:var(--hh-text-dark); font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:.9rem 1.1rem; border-bottom:1px solid var(--hh-light); white-space:nowrap; }
+.hh-table tbody td { padding:.9rem 1.1rem; font-size:.88rem; vertical-align:middle; border-bottom:1px solid var(--hh-border); }
+.hh-table tbody tr:last-child td { border-bottom:none; }
+.hh-table tbody tr:hover { background:var(--hh-pale); }
+.hh-bk-badge { padding:.25rem .65rem; border-radius:99px; font-size:.72rem; font-weight:700; }
+.hh-bk-pending   { background:#fef3c7; color:#92400e; }
+.hh-bk-confirmed { background:#d1fae5; color:#065f46; }
+.hh-bk-cancelled { background:#fee2e2; color:#991b1b; }
+.hh-bk-completed { background:#dbeafe; color:#1e40af; }
+.hh-toggle { display:inline-flex; align-items:center; gap:.4rem; padding:.28rem .75rem; border-radius:99px; font-size:.75rem; font-weight:700; border:none; cursor:pointer; transition:var(--hh-transition); }
+.hh-toggle.available   { background:#d1fae5; color:#065f46; }
+.hh-toggle.unavailable { background:#fee2e2; color:#991b1b; }
+.hh-toggle.booked      { background:#fef3c7; color:#92400e; cursor:default; }
+.hh-action-btn { width:32px; height:32px; border-radius:8px; border:none; display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; cursor:pointer; transition:var(--hh-transition); }
+.hh-action-edit   { background:var(--hh-pale); color:var(--hh-primary); }
+.hh-action-delete { background:#fee2e2; color:#dc2626; }
+.hh-action-view   { background:#dbeafe; color:#1d4ed8; }
+.hh-action-btn:hover { transform:scale(1.1); }
+
+/* ── Form section ── */
+.hh-form-section { background:white; border-radius:var(--hh-radius); border:1px solid var(--hh-border); padding:2rem; }
+.hh-form-section .hh-form-title { font-size:1.1rem; font-weight:700; margin-bottom:1.5rem; padding-bottom:.75rem; border-bottom:2px solid var(--hh-light); display:flex; align-items:center; gap:.5rem; }
+.hh-form-section .hh-form-title i { color:var(--hh-soft); }
+
+/* ── Image grid ── */
+.hh-img-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:.75rem; margin-top:.75rem; }
+.hh-img-item { position:relative; border-radius:10px; overflow:hidden; aspect-ratio:1; border:2px solid var(--hh-border); }
+.hh-img-item img { width:100%; height:100%; object-fit:cover; }
+.hh-img-item .hh-img-del { position:absolute; top:4px; right:4px; background:rgba(220,38,38,.85); color:white; border:none; border-radius:50%; width:22px; height:22px; font-size:.7rem; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.hh-img-item .hh-cover-badge { position:absolute; bottom:4px; left:4px; background:rgba(13,115,119,.85); color:white; font-size:.65rem; font-weight:700; padding:.1rem .4rem; border-radius:99px; }
+.hh-img-add { aspect-ratio:1; border:2px dashed var(--hh-light); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.3rem; cursor:pointer; transition:var(--hh-transition); color:var(--hh-soft); font-size:.78rem; background:var(--hh-pale); }
+.hh-img-add:hover { border-color:var(--hh-soft); background:var(--hh-light); }
+.hh-img-add i { font-size:1.4rem; }
+
+/* ── Modal ── */
+.hh-modal .modal-content { border-radius:var(--hh-radius); border:1px solid var(--hh-light); }
+.hh-modal .modal-header { background:var(--hh-pale); border-bottom:1px solid var(--hh-light); border-radius:var(--hh-radius) var(--hh-radius) 0 0; }
+.hh-modal .modal-title { font-weight:700; }
+
+/* ── Empty ── */
+.hh-empty { text-align:center; padding:4rem 2rem; color:var(--hh-text-muted); }
+.hh-empty-icon { font-size:3rem; color:var(--hh-light); margin-bottom:1rem; }
+.hh-empty h5   { font-size:1.2rem; color:var(--hh-text-dark); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hh-dash">
+
+  <!-- ══════ SIDEBAR ══════ -->
+  <aside class="hh-sidebar">
+    <div class="hh-sidebar-user">
+      <div class="hh-sidebar-avatar"><i class="fa-solid fa-user"></i></div>
+      <div>
+        <div class="hh-sidebar-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="hh-sidebar-role"><i class="fa-solid fa-building me-1" style="font-size:.6rem;"></i>Landlord</div>
+      </div>
+    </div>
+
+    <div class="hh-sidebar-label">Main</div>
+    <button class="hh-sidebar-link" id="nav-overview" onclick="showPanel('overview')">
+      <i class="fa-solid fa-gauge"></i> Overview
+    </button>
+
+    <div class="hh-sidebar-label">Properties</div>
+    <button class="hh-sidebar-link" id="nav-listings" onclick="showPanel('listings')">
+      <i class="fa-solid fa-building"></i> My Listings
+      <span class="hh-sidebar-badge">{{ houses|length }}</span>
+    </button>
+    <button class="hh-sidebar-link" id="nav-add" onclick="showPanel('add')">
+      <i class="fa-solid fa-plus-circle"></i> Add New House
+    </button>
+
+    <div class="hh-sidebar-label">Tenants</div>
+    <button class="hh-sidebar-link" id="nav-bookings" onclick="showPanel('bookings')">
+      <i class="fa-solid fa-calendar-check"></i> Bookings
+      <span class="hh-sidebar-badge">{{ pending_count }}</span>
+    </button>
+
+    <div class="hh-sidebar-label">Account</div>
+    <button class="hh-sidebar-link" id="nav-profile" onclick="showPanel('profile')">
+      <i class="fa-solid fa-user-gear"></i> Profile
+    </button>
+    <a href="{% url 'home' %}" class="hh-sidebar-link">
+      <i class="fa-solid fa-arrow-left"></i> Back to Site
+    </a>
+  </aside>
+
+  <!-- ══════ MAIN ══════ -->
+  <main class="hh-dash-main">
+
+    <!-- ── OVERVIEW ── -->
+    <div class="hh-section-panel" id="panel-overview">
+      <div class="hh-dash-header">
+        <div>
+          <h1 class="hh-dash-title">Welcome back, {{ request.user.first_name|default:request.user.username }} 👋</h1>
+          <p class="hh-dash-subtitle">Here's what's happening with your properties.</p>
+        </div>
+        <button class="hh-btn-primary" onclick="showPanel('add')" style="border-radius:8px;">
+          <i class="fa-solid fa-plus me-1"></i> Add Listing
+        </button>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+          <div class="hh-stat-card">
+            <div class="hh-stat-icon teal"><i class="fa-solid fa-building"></i></div>
+            <div><div class="hh-stat-val">{{ houses|length }}</div><div class="hh-stat-lbl">Total Listings</div></div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="hh-stat-card">
+            <div class="hh-stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+            <div><div class="hh-stat-val">{{ available_count }}</div><div class="hh-stat-lbl">Available</div></div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="hh-stat-card">
+            <div class="hh-stat-icon amber"><i class="fa-solid fa-calendar-check"></i></div>
+            <div><div class="hh-stat-val">{{ pending_count }}</div><div class="hh-stat-lbl">Pending Bookings</div></div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="hh-stat-card">
+            <div class="hh-stat-icon blue"><i class="fa-solid fa-key"></i></div>
+            <div><div class="hh-stat-val">{{ booked_count }}</div><div class="hh-stat-lbl">Occupied</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="hh-dash-header">
+        <h2 style="font-size:1.1rem;font-weight:700;margin:0;">Recent Bookings</h2>
+        <button class="hh-btn-outline" style="font-size:.82rem;padding:.35rem 1rem;" onclick="showPanel('bookings')">View All</button>
+      </div>
+      {% include 'core/partials/_bookings_table.html' with bookings=recent_bookings compact=True %}
+    </div>
+
+    <!-- ── LISTINGS ── -->
+    <div class="hh-section-panel" id="panel-listings">
+      <div class="hh-dash-header">
+        <div>
+          <h1 class="hh-dash-title">My Listings</h1>
+          <p class="hh-dash-subtitle">Manage your rental properties</p>
+        </div>
+        <button class="hh-btn-primary" onclick="showPanel('add')" style="border-radius:8px;">
+          <i class="fa-solid fa-plus me-1"></i> Add New House
+        </button>
+      </div>
+
+      {% if houses %}
+      <div class="hh-table">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Property</th><th>Type</th><th>Location</th>
+              <th>Rent/mo</th><th>Status</th><th>Bookings</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for house in houses %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:.75rem;">
+                  {% if house.cover_image %}
+                    <img src="{{ house.cover_image.image.url }}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0;">
+                  {% else %}
+                    <div style="width:44px;height:44px;border-radius:8px;background:var(--hh-pale);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                      <i class="fa-solid fa-house-chimney" style="color:var(--hh-soft);"></i>
+                    </div>
+                  {% endif %}
+                  <div>
+                    <div style="font-weight:600;font-size:.88rem;">{{ house.title|truncatechars:28 }}</div>
+                    <div style="font-size:.75rem;color:var(--hh-text-muted);">Added {{ house.created_at|date:"d M Y" }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span style="font-size:.82rem;">{{ house.house_type }}</span></td>
+              <td><span style="font-size:.82rem;">{{ house.location }}</span></td>
+              <td><strong style="color:var(--hh-primary);">KSh {{ house.rent_price|floatformat:0 }}</strong></td>
+              <td>
+                {% if house.status != 'booked' %}
+                <form method="post" action="{% url 'house_toggle_status' house.pk %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="hh-toggle {{ house.status }}" title="Click to toggle">
+                    <i class="fa-solid fa-circle fa-xs"></i> {{ house.get_status_display }}
+                  </button>
+                </form>
+                {% else %}
+                  <span class="hh-toggle booked"><i class="fa-solid fa-circle fa-xs"></i> Booked</span>
+                {% endif %}
+              </td>
+              <td><span style="font-size:.85rem;">{{ house.bookings.count }}</span></td>
+              <td>
+                <div style="display:flex;gap:.4rem;">
+                  <a href="{% url 'house_detail' house.pk %}" class="hh-action-btn hh-action-view" title="View"><i class="fa-solid fa-eye"></i></a>
+                  <a href="{% url 'house_edit' house.pk %}" class="hh-action-btn hh-action-edit" title="Edit"><i class="fa-solid fa-pen"></i></a>
+                  <button class="hh-action-btn hh-action-delete" title="Delete"
+                          data-bs-toggle="modal" data-bs-target="#delModal{{ house.pk }}">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% for house in houses %}
+      <div class="modal fade hh-modal" id="delModal{{ house.pk }}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title"><i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Delete Listing</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="font-size:.92rem;">
+              Are you sure you want to delete <strong>{{ house.title }}</strong>? This cannot be undone.
+            </div>
+            <div class="modal-footer">
+              <button class="hh-btn-outline" data-bs-dismiss="modal" style="border-radius:8px;">Cancel</button>
+              <form method="post" action="{% url 'house_delete' house.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="hh-btn-primary" style="background:linear-gradient(135deg,#dc2626,#ef4444);border-radius:8px;">
+                  <i class="fa-solid fa-trash me-1"></i> Delete
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      {% else %}
+      <div class="hh-empty">
+        <div class="hh-empty-icon"><i class="fa-solid fa-building-circle-xmark"></i></div>
+        <h5>No listings yet</h5>
+        <p>Add your first property to get started.</p>
+        <button class="hh-btn-primary mt-2" onclick="showPanel('add')" style="border-radius:8px;">
+          <i class="fa-solid fa-plus me-1"></i> Add Your First House
+        </button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ── ADD HOUSE ── -->
+    <div class="hh-section-panel" id="panel-add">
+      <div class="hh-dash-header">
+        <div>
+          <h1 class="hh-dash-title">Add New House</h1>
+          <p class="hh-dash-subtitle">Fill in the details for your new listing</p>
+        </div>
+        <button class="hh-btn-outline" onclick="showPanel('listings')" style="border-radius:8px;">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back
+        </button>
+      </div>
+      <form method="post" action="{% url 'house_add' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="hh-form-section mb-4">
+              <div class="hh-form-title"><i class="fa-solid fa-file-lines"></i> Basic Information</div>
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="hh-label">Listing Title <span class="text-danger">*</span></label>
+                  <input type="text" name="title" class="hh-input" required placeholder="e.g. Spacious 2BR in Westlands">
+                </div>
+                <div class="col-md-6">
+                  <label class="hh-label">House Type <span class="text-danger">*</span></label>
+                  <select name="house_type" class="hh-select" required>
+                    <option value="">Select type…</option>
+                    {% for ht in house_types %}
+                      <option value="{{ ht.id }}">{{ ht.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="hh-label">Rent (KSh/month) <span class="text-danger">*</span></label>
+                  <input type="number" name="rent_price" class="hh-input" required placeholder="e.g. 15000" min="0">
+                </div>
+                <div class="col-md-4">
+                  <label class="hh-label">Bedrooms</label>
+                  <input type="number" name="bedrooms" class="hh-input" min="1" value="1">
+                </div>
+                <div class="col-md-4">
+                  <label class="hh-label">Bathrooms</label>
+                  <input type="number" name="bathrooms" class="hh-input" min="1" value="1">
+                </div>
+                <div class="col-md-4">
+                  <label class="hh-label">Furnished?</label>
+                  <select name="is_furnished" class="hh-select">
+                    <option value="False">No</option>
+                    <option value="True">Yes</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="hh-label">Description <span class="text-danger">*</span></label>
+                  <textarea name="description" class="hh-input" rows="4" required placeholder="Describe the property…"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="hh-form-section mb-4">
+              <div class="hh-form-title"><i class="fa-solid fa-map-location-dot"></i> Location</div>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="hh-label">County <span class="text-danger">*</span></label>
+                  <input type="text" name="county" class="hh-input" required placeholder="e.g. Nairobi">
+                </div>
+                <div class="col-md-4">
+                  <label class="hh-label">Town <span class="text-danger">*</span></label>
+                  <input type="text" name="town" id="id_town_input" class="hh-input" required placeholder="e.g. Westlands" autocomplete="off">
+                </div>
+                <div class="col-md-4">
+                  <label class="hh-label">Area / Estate</label>
+                  <input type="text" name="area" class="hh-input" placeholder="e.g. Parklands">
+                </div>
+              </div>
+            </div>
+            <div class="hh-form-section">
+              <div class="hh-form-title"><i class="fa-solid fa-images"></i> Photos</div>
+              <p style="font-size:.83rem;color:var(--hh-text-muted);margin-bottom:.75rem;">Upload up to 8 photos. First photo becomes the cover.</p>
+              <div class="hh-img-grid" id="newImgPreview"></div>
+              <label style="display:flex;align-items:center;gap:.5rem;border:2px dashed var(--hh-light);border-radius:10px;padding:.85rem 1rem;cursor:pointer;margin-top:.75rem;background:var(--hh-pale);color:var(--hh-primary);font-weight:600;font-size:.88rem;transition:var(--hh-transition);"
+                     onmouseover="this.style.background='var(--hh-light)'" onmouseout="this.style.background='var(--hh-pale)'">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size:1.2rem;"></i>
+                Click to upload photos
+                <input type="file" name="images" multiple accept="image/*" id="photoUpload" style="display:none" onchange="previewImages(this)">
+              </label>
+              <div style="font-size:.75rem;color:var(--hh-text-muted);margin-top:.4rem;">JPG, PNG, WEBP — max 5MB each</div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="hh-form-section" style="position:sticky;top:84px;">
+              <div class="hh-form-title"><i class="fa-solid fa-sliders"></i> Publishing</div>
+              <div class="mb-3">
+                <label class="hh-label">Availability</label>
+                <select name="status" class="hh-select">
+                  <option value="available">✅ Available</option>
+                  <option value="unavailable">🚫 Unavailable</option>
+                </select>
+              </div>
+              <button type="submit" class="hh-btn-primary w-100 justify-content-center" style="border-radius:8px;padding:.85rem;">
+                <i class="fa-solid fa-floppy-disk me-1"></i> Publish Listing
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- ── BOOKINGS ── -->
+    <div class="hh-section-panel" id="panel-bookings">
+      <div class="hh-dash-header">
+        <div>
+          <h1 class="hh-dash-title">Bookings</h1>
+          <p class="hh-dash-subtitle">All requests across your properties</p>
+        </div>
+      </div>
+      {% include 'core/partials/_bookings_table.html' with bookings=all_bookings compact=False %}
+    </div>
+
+    <!-- ── PROFILE ── -->
+    <div class="hh-section-panel" id="panel-profile">
+      <div class="hh-dash-header">
+        <h1 class="hh-dash-title">My Profile</h1>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="hh-form-section">
+            <div class="hh-form-title"><i class="fa-solid fa-user-gear"></i> Account Details</div>
+            <form method="post" action="{% url 'landlord_profile_update' %}">
+              {% csrf_token %}
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="hh-label">First Name</label>
+                  <input type="text" name="first_name" class="hh-input" value="{{ request.user.first_name }}">
+                </div>
+                <div class="col-md-6">
+                  <label class="hh-label">Last Name</label>
+                  <input type="text" name="last_name" class="hh-input" value="{{ request.user.last_name }}">
+                </div>
+                <div class="col-md-6">
+                  <label class="hh-label">Email</label>
+                  <input type="email" name="email" class="hh-input" value="{{ request.user.email }}">
+                </div>
+                <div class="col-md-6">
+                  <label class="hh-label">Phone Number</label>
+                  <input type="text" name="phone_number" class="hh-input" value="{{ request.user.phone_number|default:'' }}" placeholder="+254 7XX XXX XXX">
+                </div>
+                <div class="col-12">
+                  <label class="hh-label">Business Name</label>
+                  <input type="text" name="business_name" class="hh-input" value="{{ request.user.landlord_profile.business_name|default:'' }}" placeholder="e.g. Kamau Properties Ltd">
+                </div>
+              </div>
+              <div class="mt-3">
+                <button type="submit" class="hh-btn-primary" style="border-radius:8px;">
+                  <i class="fa-solid fa-floppy-disk me-1"></i> Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="hh-form-section">
+            <div class="hh-form-title"><i class="fa-solid fa-shield-halved"></i> Status</div>
+            <div style="font-size:.88rem;line-height:2;color:var(--hh-text-muted);">
+              <div><strong style="color:var(--hh-text-dark);">Verification:</strong><br>
+                {% if request.user.landlord_profile.verified %}
+                  <span style="color:#059669;"><i class="fa-solid fa-circle-check me-1"></i>Verified</span>
+                {% else %}
+                  <span style="color:#d97706;"><i class="fa-solid fa-clock me-1"></i>Pending</span>
+                {% endif %}
+              </div>
+              <div><strong style="color:var(--hh-text-dark);">Member since:</strong><br>{{ request.user.date_joined|date:"d F Y" }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showPanel(name) {
+  document.querySelectorAll('.hh-section-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.hh-sidebar-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  var nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+}
+
+// Image preview
+function previewImages(input) {
+  var grid = document.getElementById('newImgPreview');
+  grid.innerHTML = '';
+  Array.from(input.files).slice(0,8).forEach(function(file, i) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var div = document.createElement('div');
+      div.className = 'hh-img-item';
+      div.innerHTML = '<img src="' + e.target.result + '" alt="">' +
+        (i === 0 ? '<span class="hh-cover-badge">Cover</span>' : '');
+      grid.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Delete image via AJAX
+function deleteImage(imgId) {
+  if (!confirm('Remove this photo?')) return;
+  fetch('/landlord/image/' + imgId + '/delete/', {
+    method: 'POST',
+    headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}
+  }).then(r => r.json()).then(function(d) {
+    if (d.ok) document.getElementById('imgItem' + imgId).remove();
+  });
+}
+
+// Default to overview
+document.addEventListener('DOMContentLoaded', function() {
+  var section = '{{ active_section|default:"overview" }}';
+  showPanel(section);
+});
+</script>
+{% endblock %}

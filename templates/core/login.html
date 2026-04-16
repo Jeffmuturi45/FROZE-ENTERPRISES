@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sign In — HavenHub{% endblock %}
+
+{% block content %}
+<div class="hh-auth-wrap">
+  <div class="hh-auth-card">
+
+    <div class="hh-auth-header">
+      <div class="hh-auth-logo">
+        <div class="hh-auth-logo-icon"><i class="fa-solid fa-house-chimney"></i></div>
+        Haven<span style="color:#7EECEA;">Hub</span>
+      </div>
+      <h2 class="hh-auth-title">Welcome back</h2>
+      <p class="hh-auth-sub">Sign in to continue to your account</p>
+    </div>
+
+    <div class="hh-auth-body">
+
+      {% if form.non_field_errors %}
+        <div class="hh-alert-error">
+          <i class="fa-solid fa-circle-xmark me-2"></i>{{ form.non_field_errors.0 }}
+        </div>
+      {% endif %}
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="hh-alert-success">
+            <i class="fa-solid fa-circle-check me-2"></i>{{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}" id="loginForm">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <div class="mb-3">
+          <label class="hh-label">Username or Email</label>
+          <div class="hh-input-group">
+            <i class="fa-solid fa-user hh-input-icon"></i>
+            <input type="text" name="username"
+                   class="hh-input {% if form.non_field_errors %}is-invalid{% endif %}"
+                   placeholder="Your username or email"
+                   value="{{ form.username.value|default:'' }}"
+                   autofocus required>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem;">
+            <label class="hh-label mb-0">Password</label>
+            <a href="{% url 'password_reset' %}" style="font-size:.78rem;" class="hh-text-primary">Forgot password?</a>
+          </div>
+          <div class="hh-input-group">
+            <i class="fa-solid fa-lock hh-input-icon"></i>
+            <input type="password" name="password" id="loginPw"
+                   class="hh-input {% if form.non_field_errors %}is-invalid{% endif %}"
+                   placeholder="Your password" required style="padding-right:2.8rem;">
+            <button type="button" class="hh-pw-toggle" onclick="togglePwLogin()">
+              <i class="fa-solid fa-eye" id="loginPwIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.83rem;color:var(--hh-text-muted);">
+            <input type="checkbox" name="remember_me" style="accent-color:var(--hh-primary);">
+            Keep me signed in
+          </label>
+        </div>
+
+        <button type="submit" class="hh-btn-primary w-100 justify-content-center"
+                style="border-radius:var(--hh-radius-sm);padding:.85rem;" id="loginBtn">
+          <i class="fa-solid fa-right-to-bracket me-1"></i>
+          <span id="loginBtnLabel">Sign In</span>
+        </button>
+      </form>
+
+      <div class="hh-auth-divider">don't have an account?</div>
+      <div style="display:flex;gap:.5rem;">
+        <a href="{% url 'register' %}?role=tenant" class="hh-btn-outline w-100 justify-content-center"
+           style="border-radius:var(--hh-radius-sm);font-size:.85rem;">
+          <i class="fa-solid fa-user me-1"></i> Tenant
+        </a>
+        <a href="{% url 'register' %}?role=landlord" class="hh-btn-outline w-100 justify-content-center"
+           style="border-radius:var(--hh-radius-sm);font-size:.85rem;">
+          <i class="fa-solid fa-building me-1"></i> Landlord
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePwLogin() {
+  var inp = document.getElementById('loginPw');
+  var icon = document.getElementById('loginPwIcon');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    icon.className = 'fa-solid fa-eye-slash';
+  } else {
+    inp.type = 'password';
+    icon.className = 'fa-solid fa-eye';
+  }
+}
+document.getElementById('loginForm').addEventListener('submit', function() {
+  document.getElementById('loginBtnLabel').textContent = 'Signing in…';
+  document.getElementById('loginBtn').disabled = true;
+  document.getElementById('loginBtn').innerHTML =
+    '<i class="fa-solid fa-spinner fa-spin me-1"></i> Signing in…';
+});
+</script>
+{% endblock %}

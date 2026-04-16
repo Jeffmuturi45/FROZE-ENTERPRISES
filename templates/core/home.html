@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}HavenHub — Find Your Perfect Home in Kenya{% endblock %}
+
+{% block content %}
+
+<!-- ===== HERO ===== -->
+<section class="hh-hero">
+  <div class="hh-hero-pattern"></div>
+  <div class="container position-relative">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+
+        <div class="hh-hero-badge">
+          <i class="fa-solid fa-star" style="color:#fbbf24"></i>
+          Kenya's Trusted Rental Platform
+        </div>
+
+        <h1>
+          Find Your <em>Perfect Home</em><br>
+          Across Kenya
+        </h1>
+
+        <p class="hh-hero-sub">
+          Browse verified rental listings, connect with landlords, and book your next home — all in one serene platform.
+        </p>
+
+        <!-- SEARCH BOX -->
+        <div class="hh-search-box">
+          <form method="get" action="{% url 'house_list' %}" id="heroSearchForm">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-5">
+                <label class="hh-search-label">Location</label>
+                <div class="hh-search-icon-wrap">
+                  <i class="fa-solid fa-location-dot hh-icon"></i>
+                  <input type="text"
+                         id="id_location_search"
+                         name="location"
+                         class="hh-search-input"
+                         placeholder="e.g. Westlands, Nairobi"
+                         value="{{ request.GET.location|default:'' }}"
+                         autocomplete="off">
+                </div>
+              </div>
+              <div class="col-md-3">
+                <label class="hh-search-label">House Type</label>
+                <select name="type" class="hh-select">
+                  <option value="">Any Type</option>
+                  {% for ht in house_types %}
+                    <option value="{{ ht.id }}" {% if request.GET.type == ht.id|stringformat:"s" %}selected{% endif %}>
+                      {{ ht.name }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <button type="submit" class="hh-btn-primary w-100 justify-content-center" style="padding:.7rem 1rem; border-radius:8px;">
+                  <i class="fa-solid fa-magnifying-glass"></i> Search Houses
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- STATS -->
+        <div class="hh-hero-stats">
+          <div class="hh-stat">
+            <div class="hh-stat-num">{{ total_houses }}+</div>
+            <div class="hh-stat-label">Listings</div>
+          </div>
+          <div class="hh-stat">
+            <div class="hh-stat-num">{{ total_landlords }}+</div>
+            <div class="hh-stat-label">Landlords</div>
+          </div>
+          <div class="hh-stat">
+            <div class="hh-stat-num">{{ total_bookings }}+</div>
+            <div class="hh-stat-label">Bookings Made</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===== FEATURED LISTINGS ===== -->
+<section class="hh-section">
+  <div class="container">
+    <div class="d-flex align-items-end justify-content-between flex-wrap gap-3 mb-4">
+      <div>
+        <div class="hh-section-tag"><i class="fa-solid fa-fire"></i> Featured</div>
+        <h2 class="hh-section-title mb-0">Available Houses</h2>
+        <p class="hh-section-sub">Explore our latest verified rental listings</p>
+      </div>
+      <a href="{% url 'house_list' %}" class="hh-btn-outline">
+        View All <i class="fa-solid fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    {% if featured_houses %}
+      <div class="row g-4">
+        {% for house in featured_houses %}
+          <div class="col-lg-4 col-md-6 hh-animate">
+            <div class="hh-card">
+              <div class="hh-card-img-wrap">
+                {% if house.cover_image %}
+                  <img src="{{ house.cover_image.image.url }}" class="hh-card-img" alt="{{ house.title }}">
+                {% else %}
+                  <div class="hh-card-img d-flex align-items-center justify-content-center"
+                       style="background: linear-gradient(135deg, #ede9fe, #ddd6fe);">
+                    <i class="fa-solid fa-house-chimney" style="font-size:3rem; color:#8b5cf6; opacity:.5;"></i>
+                  </div>
+                {% endif %}
+                <span class="hh-card-badge {% if house.status == 'available' %}hh-badge-available{% else %}hh-badge-booked{% endif %}">
+                  {{ house.get_status_display }}
+                </span>
+              </div>
+              <div class="hh-card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div class="hh-card-price">KSh {{ house.rent_price|floatformat:0 }} <span>/ month</span></div>
+                  <span class="badge" style="background:var(--hh-purple-light);color:var(--hh-purple-mid);font-size:.72rem;">
+                    {{ house.house_type }}
+                  </span>
+                </div>
+                <div class="hh-card-title">{{ house.title }}</div>
+                <div class="hh-card-location">
+                  <i class="fa-solid fa-location-dot"></i>
+                  {{ house.location }}
+                </div>
+                <div class="hh-card-meta">
+                  <div class="hh-meta-item">
+                    <i class="fa-solid fa-bed"></i> {{ house.bedrooms }} Bed
+                  </div>
+                  <div class="hh-meta-item">
+                    <i class="fa-solid fa-bath"></i> {{ house.bathrooms }} Bath
+                  </div>
+                  {% if house.is_furnished %}
+                  <div class="hh-meta-item">
+                    <i class="fa-solid fa-couch"></i> Furnished
+                  </div>
+                  {% endif %}
+                </div>
+                <a href="{% url 'house_detail' house.pk %}" class="hh-btn-primary w-100 justify-content-center mt-3" style="border-radius:8px;">
+                  View Details <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="hh-empty">
+        <div class="hh-empty-icon"><i class="fa-solid fa-house-circle-xmark"></i></div>
+        <h5>No listings yet</h5>
+        <p>Check back soon — houses are being added.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="hh-section hh-section-alt">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="hh-section-tag"><i class="fa-solid fa-circle-question"></i> How It Works</div>
+      <h2 class="hh-section-title">Simple Steps to Your New Home</h2>
+      <p class="hh-section-sub mx-auto">From search to move-in in three easy steps</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+      <div class="col-lg-3 col-md-6 hh-animate">
+        <div class="hh-feature-card text-center">
+          <div class="hh-step-num">01</div>
+          <div class="hh-feature-icon">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </div>
+          <div class="hh-feature-title">Search</div>
+          <p class="hh-feature-text">Enter your preferred location and filter by type, price, or bedrooms to find your match.</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 hh-animate">
+        <div class="hh-feature-card text-center">
+          <div class="hh-step-num">02</div>
+          <div class="hh-feature-icon">
+            <i class="fa-solid fa-eye"></i>
+          </div>
+          <div class="hh-feature-title">View & Compare</div>
+          <p class="hh-feature-text">Browse photos, check amenities, and compare listings to make an informed decision.</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 hh-animate">
+        <div class="hh-feature-card text-center">
+          <div class="hh-step-num">03</div>
+          <div class="hh-feature-icon">
+            <i class="fa-solid fa-calendar-check"></i>
+          </div>
+          <div class="hh-feature-title">Book Online</div>
+          <p class="hh-feature-text">Submit a booking request instantly. The landlord confirms and you're ready to move in.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===== CTA BANNER ===== -->
+<section class="hh-section">
+  <div class="container">
+    <div class="hh-cta">
+      <h2 class="mb-3">Are You a Landlord?</h2>
+      <p class="mb-4" style="max-width:520px;margin:0 auto 1.5rem;">
+        List your properties on HavenHub and reach thousands of tenants looking for their next home today.
+      </p>
+      <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <a href="{% url 'register' %}" class="hh-btn-white">
+          <i class="fa-solid fa-plus-circle"></i> List Your Property
+        </a>
+        <a href="{% url 'house_list' %}" class="hh-btn-outline" style="border-color:rgba(255,255,255,.5);color:white;">
+          Browse Listings
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Scroll animation */
+  $(window).on('scroll', function() {
+    $('.hh-animate:not(.animated)').each(function() {
+      if ($(this).offset().top < $(window).scrollTop() + $(window).height() - 60) {
+        $(this).css({'opacity':0,'transform':'translateY(20px)'});
+        $(this).animate({'opacity':1}, 600);
+        $(this).css('transform','translateY(0)');
+        $(this).addClass('animated');
+      }
+    });
+  }).trigger('scroll');
+</script>
+{% endblock %}

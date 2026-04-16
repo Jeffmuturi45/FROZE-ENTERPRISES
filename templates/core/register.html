@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Create Account — HavenHub{% endblock %}
+
+{% block extra_css %}
+<style>
+  .hh-pw-strength { height:3px; border-radius:99px; background:var(--hh-border); overflow:hidden; margin-top:.4rem; }
+  .hh-pw-strength-bar { height:100%; border-radius:99px; transition:all .3s; width:0%; }
+  .hh-field-hint { font-size:.72rem; margin-top:.2rem; }
+  .hidden { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hh-auth-wrap">
+  <div class="hh-auth-card" style="max-width:520px;">
+
+    <div class="hh-auth-header">
+      <div class="hh-auth-logo">
+        <div class="hh-auth-logo-icon"><i class="fa-solid fa-house-chimney"></i></div>
+        Haven<span style="color:#7EECEA;">Hub</span>
+      </div>
+      <h2 class="hh-auth-title">Create your account</h2>
+      <p class="hh-auth-sub">Join thousands finding homes across Kenya</p>
+    </div>
+
+    <div class="hh-auth-body">
+
+      <!-- Role tabs -->
+      <div class="hh-role-tabs" id="roleTabs">
+        <button type="button" class="hh-role-tab active" id="tabTenant" onclick="switchRole('tenant')">
+          <i class="fa-solid fa-user"></i> I'm a Tenant
+        </button>
+        <button type="button" class="hh-role-tab" id="tabLandlord" onclick="switchRole('landlord')">
+          <i class="fa-solid fa-building"></i> I'm a Landlord
+        </button>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="hh-alert-error">
+          <i class="fa-solid fa-circle-xmark me-2"></i>{{ form.non_field_errors.0 }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'register' %}" id="registerForm">
+        {% csrf_token %}
+        <input type="hidden" name="role" id="roleInput" value="{{ selected_role|default:'tenant' }}">
+
+        <div class="row g-3">
+          <!-- Names -->
+          <div class="col-6">
+            <label class="hh-label">First Name <span class="text-danger">*</span></label>
+            <div class="hh-input-group">
+              <i class="fa-solid fa-user hh-input-icon"></i>
+              <input type="text" name="first_name" class="hh-input" placeholder="Anna"
+                     value="{{ form.first_name.value|default:'' }}" required>
+            </div>
+            {% if form.first_name.errors %}<div class="hh-field-error">{{ form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-6">
+            <label class="hh-label">Last Name <span class="text-danger">*</span></label>
+            <div class="hh-input-group">
+              <i class="fa-solid fa-user hh-input-icon"></i>
+              <input type="text" name="last_name" class="hh-input" placeholder="Njambi"
+                     value="{{ form.last_name.value|default:'' }}" required>
+            </div>
+            {% if form.last_name.errors %}<div class="hh-field-error">{{ form.last_name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <!-- Contact method (tenant) -->
+          <div class="col-12" id="tenantContactSection">
+            <div style="display:flex;gap:.5rem;margin-bottom:.6rem;">
+              <button type="button" class="hh-role-tab active" id="btnEmail"
+                      style="flex:none;padding:.35rem .85rem;font-size:.78rem;"
+                      onclick="switchContact('email')">
+                <i class="fa-solid fa-envelope me-1"></i>Email
+              </button>
+              <button type="button" class="hh-role-tab" id="btnPhone"
+                      style="flex:none;padding:.35rem .85rem;font-size:.78rem;"
+                      onclick="switchContact('phone')">
+                <i class="fa-solid fa-phone me-1"></i>Phone
+              </button>
+            </div>
+
+            <div id="emailSection">
+              <label class="hh-label">Email Address</label>
+              <div class="hh-input-group">
+                <i class="fa-solid fa-envelope hh-input-icon"></i>
+                <input type="email" name="email" id="emailInput" class="hh-input"
+                       placeholder="anna@example.com" value="{{ form.email.value|default:'' }}">
+              </div>
+              {% if form.email.errors %}<div class="hh-field-error">{{ form.email.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div id="phoneSection" class="hidden">
+              <label class="hh-label">Phone Number</label>
+              <div class="hh-input-group">
+                <i class="fa-solid fa-phone hh-input-icon"></i>
+                <input type="tel" name="phone_number" id="phoneInput" class="hh-input"
+                       placeholder="+254 7XX XXX XXX" value="{{ form.phone_number.value|default:'' }}" disabled>
+              </div>
+              {% if form.phone_number.errors %}<div class="hh-field-error">{{ form.phone_number.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+
+          <!-- Landlord email (always visible for landlord) -->
+          <div class="col-12 hidden" id="landlordEmailSection">
+            <label class="hh-label">Email Address <span class="text-danger">*</span></label>
+            <div class="hh-input-group">
+              <i class="fa-solid fa-envelope hh-input-icon"></i>
+              <input type="email" name="landlord_email" id="landlordEmailInput" class="hh-input"
+                     placeholder="landlord@example.com" disabled>
+            </div>
+          </div>
+
+          <!-- Username -->
+          <div class="col-12">
+            <label class="hh-label">Username <span class="text-danger">*</span></label>
+            <div class="hh-input-group">
+              <i class="fa-solid fa-at hh-input-icon"></i>
+              <input type="text" name="username" id="usernameInput"
+                     class="hh-input {% if form.username.errors %}is-invalid{% endif %}"
+                     placeholder="e.g. anna_njambi"
+                     value="{{ form.username.value|default:'' }}" required>
+            </div>
+            {% if form.username.errors %}
+              <div class="hh-field-error">{{ form.username.errors.0 }}</div>
+            {% endif %}
+            <div class="hh-field-hint hidden" id="usernameError" style="color:#ef4444;"></div>
+            <div class="hh-field-hint hidden" id="usernameOk" style="color:#059669;">
+              <i class="fa-solid fa-circle-check me-1"></i>Username available
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="col-12">
+            <label class="hh-label">Password <span class="text-danger">*</span></label>
+            <div class="hh-input-group">
+              <i class="fa-solid fa-lock hh-input-icon"></i>
+              <input type="password" name="password1" id="pw1"
+                     class="hh-input {% if form.password1.errors %}is-invalid{% endif %}"
+                     placeholder="Min. 8 characters"
+                     required style="padding-right:2.8rem;">
+              <button type="button" class="hh-pw-toggle" onclick="togglePw('pw1',this)">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+            {% if form.password1.errors %}<div class="hh-field-error">{{ form.password1.errors.0 }}</div>{% endif %}
+            <div class="hh-pw-strength"><div class="hh-pw-strength-bar" id="pwBar"></div></div>
+            <div class="hh-field-hint" id="pwLabel" style="color:var(--hh-text-muted);"></div>
+          </div>
+
+          <!-- Confirm password -->
+          <div class="col-12">
+            <label class="hh-label">Confirm Password <span class="text-danger">*</span></label>
+            <div class="hh-input-group">
+              <i class="fa-solid fa-lock hh-input-icon"></i>
+              <input type="password" name="password2" id="pw2"
+                     class="hh-input {% if form.password2.errors %}is-invalid{% endif %}"
+                     placeholder="Repeat password"
+                     required style="padding-right:2.8rem;">
+              <button type="button" class="hh-pw-toggle" onclick="togglePw('pw2',this)">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+            {% if form.password2.errors %}
+              <div class="hh-field-error">{{ form.password2.errors.0 }}</div>
+            {% endif %}
+            <div class="hh-field-hint hidden" id="pwMismatch" style="color:#ef4444;">
+              <i class="fa-solid fa-xmark-circle me-1"></i>Passwords do not match
+            </div>
+            <div class="hh-field-hint hidden" id="pwMatch" style="color:#059669;">
+              <i class="fa-solid fa-circle-check me-1"></i>Passwords match
+            </div>
+          </div>
+
+          <!-- Landlord: business name -->
+          <div class="col-12 hidden" id="businessNameSection">
+            <label class="hh-label">Business Name <span style="color:var(--hh-text-muted);font-weight:400;">(optional)</span></label>
+            <div class="hh-input-group">
+              <i class="fa-solid fa-building hh-input-icon"></i>
+              <input type="text" name="business_name" class="hh-input"
+                     placeholder="e.g. Kamau Properties Ltd">
+            </div>
+          </div>
+
+          <!-- Terms -->
+          <div class="col-12">
+            <label style="display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;font-size:.83rem;color:var(--hh-text-muted);">
+              <input type="checkbox" name="terms" id="termsCheck" required style="margin-top:3px;accent-color:var(--hh-primary);">
+              I agree to the <a href="#" class="hh-text-primary ms-1 me-1">Terms of Service</a> and
+              <a href="#" class="hh-text-primary ms-1">Privacy Policy</a>
+            </label>
+          </div>
+
+          <!-- Submit -->
+          <div class="col-12">
+            <button type="submit" class="hh-btn-primary w-100 justify-content-center"
+                    style="border-radius:var(--hh-radius-sm);padding:.85rem;" id="submitBtn">
+              <i class="fa-solid fa-user-plus me-1"></i>
+              <span id="submitLabel">Create Tenant Account</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="hh-auth-divider">already have an account?</div>
+      <a href="{% url 'login' %}" class="hh-btn-outline w-100 justify-content-center"
+         style="border-radius:var(--hh-radius-sm);">
+        <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
+      </a>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var currentRole    = '{{ selected_role|default:"tenant" }}';
+var currentContact = 'email';
+var usernameTimer  = null;
+
+// ── Init on load ──────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+  switchRole(currentRole);
+  // Password events
+  document.getElementById('pw1').addEventListener('input', function() { checkStrength(this.value); checkMatch(); });
+  document.getElementById('pw2').addEventListener('input', checkMatch);
+  // Username check
+  document.getElementById('usernameInput').addEventListener('input', function() {
+    clearTimeout(usernameTimer);
+    var val = this.value.trim();
+    hide('usernameOk'); hide('usernameError');
+    if (val.length < 3) return;
+    usernameTimer = setTimeout(function() { checkUsername(val); }, 450);
+  });
+  // Form submit spinner
+  document.getElementById('registerForm').addEventListener('submit', function(e) {
+    var pw1 = document.getElementById('pw1').value;
+    var pw2 = document.getElementById('pw2').value;
+    if (pw1 !== pw2) { e.preventDefault(); show('pwMismatch'); return; }
+    document.getElementById('submitBtn').innerHTML =
+      '<i class="fa-solid fa-spinner fa-spin me-1"></i> Creating account…';
+    document.getElementById('submitBtn').disabled = true;
+  });
+});
+
+// ── Role switch ───────────────────────────────────────────────
+function switchRole(role) {
+  currentRole = role;
+  document.getElementById('roleInput').value = role;
+
+  var isTenant = role === 'tenant';
+  document.getElementById('tabTenant').classList.toggle('active', isTenant);
+  document.getElementById('tabLandlord').classList.toggle('active', !isTenant);
+
+  toggleVisible('tenantContactSection', isTenant);
+  toggleVisible('landlordEmailSection', !isTenant);
+  toggleVisible('businessNameSection',  !isTenant);
+
+  // Enable/disable inputs so they submit correctly
+  document.getElementById('landlordEmailInput').disabled = isTenant;
+
+  document.getElementById('submitLabel').textContent =
+    isTenant ? 'Create Tenant Account' : 'Create Landlord Account';
+}
+
+// ── Contact method switch (tenant) ───────────────────────────
+function switchContact(method) {
+  currentContact = method;
+  document.getElementById('btnEmail').classList.toggle('active', method === 'email');
+  document.getElementById('btnPhone').classList.toggle('active', method === 'phone');
+
+  var showEmail = method === 'email';
+  toggleVisible('emailSection', showEmail);
+  toggleVisible('phoneSection', !showEmail);
+
+  document.getElementById('emailInput').disabled = !showEmail;
+  document.getElementById('phoneInput').disabled = showEmail;
+}
+
+// ── Password strength ─────────────────────────────────────────
+function checkStrength(pw) {
+  var bar = document.getElementById('pwBar');
+  var lbl = document.getElementById('pwLabel');
+  if (!pw) { bar.style.width = '0%'; lbl.textContent = ''; return; }
+  var s = 0;
+  if (pw.length >= 8)              s += 25;
+  if (pw.length >= 12)             s += 15;
+  if (/[A-Z]/.test(pw))           s += 20;
+  if (/[0-9]/.test(pw))           s += 20;
+  if (/[^A-Za-z0-9]/.test(pw))   s += 20;
+  s = Math.min(s, 100);
+  var color = s < 30 ? '#ef4444' : s < 60 ? '#f59e0b' : s < 80 ? '#3b82f6' : '#10b981';
+  var label = s < 30 ? 'Weak' : s < 60 ? 'Fair' : s < 80 ? 'Good' : 'Strong';
+  bar.style.width = s + '%';
+  bar.style.background = color;
+  lbl.textContent = label;
+  lbl.style.color = color;
+}
+
+// ── Password match ────────────────────────────────────────────
+function checkMatch() {
+  var pw1 = document.getElementById('pw1').value;
+  var pw2 = document.getElementById('pw2').value;
+  if (!pw1 || !pw2) { hide('pwMismatch'); hide('pwMatch'); return; }
+  if (pw1 === pw2) { hide('pwMismatch'); show('pwMatch'); }
+  else             { show('pwMismatch'); hide('pwMatch'); }
+}
+
+// ── Username AJAX check ───────────────────────────────────────
+function checkUsername(val) {
+  fetch('/api/check-username/?u=' + encodeURIComponent(val))
+    .then(r => r.json())
+    .then(function(d) {
+      if (d.taken) {
+        document.getElementById('usernameError').textContent =
+          '<i class="fa-solid fa-xmark-circle me-1"></i>Username already taken';
+        show('usernameError'); hide('usernameOk');
+      } else {
+        show('usernameOk'); hide('usernameError');
+      }
+    })
+    .catch(function() {
+      // Offline — skip check silently
+    });
+}
+
+// ── Toggle pw visibility ──────────────────────────────────────
+function togglePw(inputId, btn) {
+  var inp = document.getElementById(inputId);
+  var icon = btn.querySelector('i');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    icon.className = 'fa-solid fa-eye-slash';
+  } else {
+    inp.type = 'password';
+    icon.className = 'fa-solid fa-eye';
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden');    }
+function toggleVisible(id, visible) {
+  visible ? show(id) : hide(id);
+}
+</script>
+{% endblock %}

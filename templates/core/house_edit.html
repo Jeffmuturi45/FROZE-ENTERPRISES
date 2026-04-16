@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit {{ house.title }} — HavenHub{% endblock %}
+
+{% block content %}
+<div class="hh-page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb hh-breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'landlord_dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">Edit Listing</li>
+      </ol>
+    </nav>
+    <h1><i class="fa-solid fa-pen me-2"></i>Edit Listing</h1>
+    <p>{{ house.title }}</p>
+  </div>
+</div>
+<div class="container" style="padding-top:2rem;padding-bottom:4rem;">
+  {% include 'core/partials/_house_form.html' with form=form action_url='house_edit' btn_label='Save Changes' existing_images=house.images.all %}
+</div>
+{% endblock %}
